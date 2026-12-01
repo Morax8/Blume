@@ -43,6 +43,11 @@ class UpdateProfilePayload(BaseModel):
     avatarUrl: Optional[str] = Field(default=None, max_length=500)
 
 
+class ChangePasswordPayload(BaseModel):
+    currentPassword: str
+    newPassword: str = Field(min_length=6, max_length=128)
+
+
 class UserOut(BaseModel):
     id: str
     name: str

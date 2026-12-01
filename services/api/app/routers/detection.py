@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..config import settings
 from ..database import get_db
-from ..deps import get_current_user
+from ..deps import get_current_user, public_base_url
 from ..ml.inference import predictor
 from ..models import Detection, User
 from ..schemas import DetectionHistoryItem, DetectionResult
@@ -32,13 +32,6 @@ router = APIRouter(prefix="/api/detection", tags=["detection"])
 
 # Ekstensi gambar yang diterima; di luar daftar ini dipaksa jadi .jpg
 ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
-
-
-def _base_url(request: Request) -> str:
-    """Base URL publik untuk menyusun imageUrl hasil scan."""
-    if settings.PUBLIC_BASE_URL:
-        return settings.PUBLIC_BASE_URL
-    return str(request.base_url).rstrip("/")
 
 
 def _parse_recommendations(raw: str | None) -> list[str]:
@@ -150,7 +143,7 @@ def create_detection(
     db.commit()
     db.refresh(row)
 
-    return to_detection_result(row, _base_url(request))
+    return to_detection_result(row, public_base_url(request))
 
 
 @router.get("/history", response_model=list[DetectionHistoryItem])
@@ -165,7 +158,7 @@ def list_history(
         .where(Detection.user_id == current_user.id)
         .order_by(Detection.created_at.desc())
     ).all()
-    base = _base_url(request)
+    base = public_base_url(request)
     return [to_history_item(r, base) for r in rows]
 
 
@@ -178,7 +171,7 @@ def get_detection(
 ):
     """Detail satu hasil deteksi (hanya milik user sendiri)."""
     row = _get_owned(detection_id, current_user, db)
-    return to_detection_result(row, _base_url(request))
+    return to_detection_result(row, public_base_url(request))
 
 
 @router.delete("/{detection_id}")

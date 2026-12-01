@@ -225,6 +225,58 @@ def main() -> int:
             cek("status 200", r.status_code == 200, str(r.status_code))
             cek("success true", r.json().get("success") is True if r.status_code == 200 else False)
 
+        # ── ganti password + avatar ──
+        print("\n[19] POST /api/auth/change-password & /api/auth/avatar")
+        email19 = f"test_{uuid.uuid4().hex[:8]}@blume.id"
+        r = c.post("/api/auth/register", json={"name": "Ganti Pass", "email": email19, "password": "rahasia123"})
+        H19 = {"Authorization": f"Bearer {r.json().get('token')}"}
+        cp = "/api/auth/change-password"
+
+        r = c.post(cp, headers=H19, json={"currentPassword": "salah123", "newPassword": "rahasia456"})
+        cek("password lama salah -> 400", r.status_code == 400, str(r.status_code))
+        cek("detail 'Password lama salah'", r.json().get("detail") == "Password lama salah")
+        r = c.post(cp, headers=H19, json={"currentPassword": "rahasia123", "newPassword": "rahasia123"})
+        cek("password baru sama -> 400", r.status_code == 400, str(r.status_code))
+        cek(
+            "detail beda dari lama",
+            r.json().get("detail") == "Password baru harus berbeda dari password lama",
+        )
+        r = c.post(cp, headers=H19, json={"currentPassword": "rahasia123", "newPassword": "12345"})
+        cek("password baru 5 karakter -> 422", r.status_code == 422, str(r.status_code))
+        r = c.post(cp, headers=H19, json={"currentPassword": "rahasia123", "newPassword": "rahasia456"})
+        cek("ganti sukses 200", r.status_code == 200, str(r.status_code))
+        cek("success true", r.json().get("success") is True if r.status_code == 200 else False)
+        r = c.post("/api/auth/login", json={"email": email19, "password": "rahasia123"})
+        cek("login password lama -> 401", r.status_code == 401, str(r.status_code))
+        r = c.post("/api/auth/login", json={"email": email19, "password": "rahasia456"})
+        cek("login password baru -> 200", r.status_code == 200, str(r.status_code))
+
+        av = "/api/auth/avatar"
+        r = c.post(av, headers=H19, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
+        cek("avatar 200", r.status_code == 200, str(r.status_code))
+        url1 = r.json().get("avatarUrl") if r.status_code == 200 else None
+        cek("avatarUrl di /uploads/avatars/", bool(url1) and "/uploads/avatars/" in url1, str(url1))
+        cek("file avatar bisa diambil", bool(url1) and c.get(url1).status_code == 200)
+
+        r = c.post(av, headers=H19, files={"image": ("b.jpg", gambar_jpeg(), "image/jpeg")})
+        url2 = r.json().get("avatarUrl") if r.status_code == 200 else None
+        cek("avatar kedua -> URL berbeda", bool(url2) and url2 != url1)
+        cek("file avatar lama terhapus", bool(url1) and c.get(url1).status_code == 404)
+
+        r = c.post(av, headers=H19, files={"image": ("x.txt", b"bukan gambar", "text/plain")})
+        cek("non-gambar -> 400", r.status_code == 400, str(r.status_code))
+        cek("detail 'File harus berupa gambar'", r.json().get("detail") == "File harus berupa gambar")
+        r = c.post(av, headers=H19, files={"image": ("k.jpg", b"", "image/jpeg")})
+        cek("file kosong -> 400", r.status_code == 400, str(r.status_code))
+        from app.config import settings  # noqa: E402
+
+        besar = b"0" * (settings.MAX_UPLOAD_MB * 1024 * 1024 + 1)
+        r = c.post(av, headers=H19, files={"image": ("besar.jpg", besar, "image/jpeg")})
+        cek("terlalu besar -> 413", r.status_code == 413, str(r.status_code))
+        r = c.get("/api/auth/profile", headers=H19)
+        cek("avatar terakhir tetap utuh", r.json().get("avatarUrl") == url2)
+        cek("file avatar terakhir masih ada", bool(url2) and c.get(url2).status_code == 200)
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)
