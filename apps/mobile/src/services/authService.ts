@@ -39,6 +39,16 @@ export const authService = {
     return data;
   },
 
+  /** POST /auth/change-password */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await api.post('/auth/change-password', { currentPassword, newPassword });
+  },
+
+  /** DELETE /auth/account (body: password) -> hapus akun beserta semua datanya */
+  async deleteAccount(password: string): Promise<void> {
+    await api.delete('/auth/account', { data: { password } });
+  },
+
   /** POST /auth/avatar (multipart) -> user dengan avatarUrl baru */
   async uploadAvatar(imageUri: string): Promise<User> {
     const { data } = await api.post<User>('/auth/avatar', buildImageFormData(imageUri), {

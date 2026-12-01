@@ -2,7 +2,11 @@
  * @format
  */
 
-import { validateName, validatePhone } from '../src/utils/validators';
+import {
+  validateChangePassword,
+  validateName,
+  validatePhone,
+} from '../src/utils/validators';
 
 describe('validateName', () => {
   test('nama kosong atau hanya spasi ditolak', () => {
@@ -36,5 +40,33 @@ describe('validatePhone', () => {
 
   test('lebih dari 30 karakter ditolak', () => {
     expect(validatePhone('1'.repeat(31))).toBe('Nomor telepon maksimal 30 karakter');
+  });
+});
+
+describe('validateChangePassword', () => {
+  test('password lama wajib diisi', () => {
+    expect(validateChangePassword('', 'abcdef', 'abcdef')).toBe('Password lama wajib diisi');
+  });
+
+  test('password baru minimal 6 karakter', () => {
+    expect(validateChangePassword('lama123', 'abcde', 'abcde')).toBe(
+      'Password baru minimal 6 karakter',
+    );
+  });
+
+  test('password baru sama dengan lama ditolak', () => {
+    expect(validateChangePassword('abcdef', 'abcdef', 'abcdef')).toBe(
+      'Password baru harus berbeda dari password lama',
+    );
+  });
+
+  test('konfirmasi tidak cocok ditolak', () => {
+    expect(validateChangePassword('lama123', 'baru1234', 'beda1234')).toBe(
+      'Konfirmasi password tidak sama',
+    );
+  });
+
+  test('input valid -> null', () => {
+    expect(validateChangePassword('lama123', 'baru1234', 'baru1234')).toBeNull();
   });
 });

@@ -36,4 +36,22 @@ export function validatePhone(phone: string): string | null {
   return null;
 }
 
-export { PASSWORD_MIN };
+export function validateChangePassword(
+  current: string,
+  next: string,
+  confirm: string,
+): string | null {
+  if (current.length === 0) {
+    return 'Password lama wajib diisi';
+  }
+  if (next.length < PASSWORD_MIN) {
+    return `Password baru minimal ${PASSWORD_MIN} karakter`;
+  }
+  if (next === current) {
+    return 'Password baru harus berbeda dari password lama';
+  }
+  if (confirm !== next) {
+    return 'Konfirmasi password tidak sama';
+  }
+  return null;
+}

@@ -30,6 +30,11 @@ export const detectionService = {
     return data;
   },
 
+  /** DELETE /detection -> hapus seluruh riwayat scan milik user */
+  async deleteAll(): Promise<void> {
+    await api.delete('/detection');
+  },
+
   /** DELETE /detection/:id -> hapus item riwayat */
   async deleteDetection(detectionId: string): Promise<void> {
     await api.delete(`/detection/${detectionId}`);
