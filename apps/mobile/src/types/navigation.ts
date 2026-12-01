@@ -54,6 +54,11 @@ export type ConsultationStackParamList = {
 
 export type ProfileStackParamList = {
   Profile: undefined;
+  EditProfile: undefined;
+  Notifications: undefined;
+  PrivacySecurity: undefined;
+  Help: undefined;
+  About: undefined;
 };
 
 /**

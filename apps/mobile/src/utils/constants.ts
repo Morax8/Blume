@@ -177,3 +177,6 @@ export const FontFamily = {
  * Selama false, register langsung login otomatis.
  */
 export const ENABLE_OTP = false;
+
+/** Versi app yang ditampilkan di Profil dan Tentang Blume. */
+export const APP_VERSION = '0.0.1';

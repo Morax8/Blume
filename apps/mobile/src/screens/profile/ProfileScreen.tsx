@@ -8,6 +8,7 @@ import React from 'react';
 import {
   Alert,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,25 +20,33 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { useAuthStore } from '../../store/useAuthStore';
-import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '../../utils/constants';
+import {
+  APP_VERSION,
+  Colors,
+  FontFamily,
+  FontSize,
+  Spacing,
+  BorderRadius,
+} from '../../utils/constants';
 import type { ProfileStackParamList } from '../../types/navigation';
 
 interface MenuItem {
   icon: React.ComponentProps<typeof Ionicons>['name'];
   label: string;
+  route: Exclude<keyof ProfileStackParamList, 'Profile'>;
 }
 
 const MENU_ITEMS: MenuItem[] = [
-  { icon: 'person-outline', label: 'Edit Profil' },
-  { icon: 'notifications-outline', label: 'Notifikasi' },
-  { icon: 'shield-checkmark-outline', label: 'Privasi & Keamanan' },
-  { icon: 'help-circle-outline', label: 'Bantuan' },
-  { icon: 'information-circle-outline', label: 'Tentang Blume' },
+  { icon: 'person-outline', label: 'Edit Profil', route: 'EditProfile' },
+  { icon: 'notifications-outline', label: 'Notifikasi', route: 'Notifications' },
+  { icon: 'shield-checkmark-outline', label: 'Privasi & Keamanan', route: 'PrivacySecurity' },
+  { icon: 'help-circle-outline', label: 'Bantuan', route: 'Help' },
+  { icon: 'information-circle-outline', label: 'Tentang Blume', route: 'About' },
 ];
 
 export const ProfileScreen: React.FC<
   NativeStackScreenProps<ProfileStackParamList, 'Profile'>
-> = () => {
+> = ({ navigation }) => {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const insets = useSafeAreaInsets();
@@ -80,11 +89,13 @@ export const ProfileScreen: React.FC<
         <Card style={styles.menuCard}>
           {MENU_ITEMS.map((item, index) => (
             <View key={item.label}>
-              <View style={styles.menuRow}>
+              <Pressable
+                style={styles.menuRow}
+                onPress={() => navigation.navigate(item.route)}>
                 <Ionicons name={item.icon} size={20} color={Colors.primary} />
                 <Text style={styles.menuLabel}>{item.label}</Text>
                 <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
-              </View>
+              </Pressable>
               {index < MENU_ITEMS.length - 1 ? (
                 <View style={styles.divider} />
               ) : null}
@@ -92,15 +103,13 @@ export const ProfileScreen: React.FC<
           ))}
         </Card>
 
-        {/* TODO: aktifkan navigasi tiap menu item saat screen-nya tersedia. */}
-
         <Button
           title="Keluar"
           variant="danger"
           onPress={handleLogout}
         />
 
-        <Text style={styles.versionText}>Blume v0.0.1</Text>
+        <Text style={styles.versionText}>Blume v{APP_VERSION}</Text>
       </ScrollView>
     </View>
   );

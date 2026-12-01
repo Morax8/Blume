@@ -18,6 +18,8 @@ import { ScanResultScreen } from '../screens/scan/ScanResultScreen';
 import { DoctorListScreen } from '../screens/consultation/DoctorListScreen';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
+import { AboutScreen } from '../screens/profile/AboutScreen';
+import { HelpScreen } from '../screens/profile/HelpScreen';
 import { Colors, FontSize, Spacing } from '../utils/constants';
 import type {
   ConsultationStackParamList,
@@ -75,6 +77,8 @@ function ProfileStackNavigator(): React.JSX.Element {
   return (
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="Profile" component={ProfileScreen} />
+      <ProfileStack.Screen name="Help" component={HelpScreen} />
+      <ProfileStack.Screen name="About" component={AboutScreen} />
     </ProfileStack.Navigator>
   );
 }

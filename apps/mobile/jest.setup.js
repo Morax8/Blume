@@ -44,3 +44,26 @@ jest.mock('react-native-screens', () => {
     screensEnabled: () => false,
   };
 });
+
+// Keychain -> in-memory (modul native tidak ada di Jest). getGenericPassword
+// mengembalikan false = belum ada kredensial, sama seperti install baru.
+jest.mock('react-native-keychain', () => {
+  let stored = false;
+  return {
+    setGenericPassword: jest.fn(async (username, password) => {
+      stored = { username, password };
+      return { service: 'mock', storage: 'mock' };
+    }),
+    getGenericPassword: jest.fn(async () => stored),
+    resetGenericPassword: jest.fn(async () => {
+      stored = false;
+      return true;
+    }),
+  };
+});
+
+// Image picker -> dummy (paket shipping ESM + modul native).
+jest.mock('react-native-image-picker', () => ({
+  launchImageLibrary: jest.fn().mockResolvedValue({ didCancel: true }),
+  launchCamera: jest.fn().mockResolvedValue({ didCancel: true }),
+}));
