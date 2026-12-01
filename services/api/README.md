@@ -71,6 +71,10 @@ Endpoint bertanda 🔒 butuh header `Authorization: Bearer <token>`.
 | 11 | POST   | `/api/chat/rooms` 🔒        | Buat/ambil room `{doctorId}` → `ChatRoomOut`      |
 | 12 | GET    | `/api/chat/{roomId}/messages` 🔒 | Riwayat pesan (urut naik, `isMine`)         |
 | 13 | GET    | `/health`                   | Status server, model, database                    |
+| 14 | POST   | `/api/auth/change-password` 🔒 | `{currentPassword, newPassword}` → `{success: true}` |
+| 15 | POST   | `/api/auth/avatar` 🔒       | Upload foto profil (multipart `image`) → `UserOut` |
+| 16 | DELETE | `/api/auth/account` 🔒      | Body `{password}` → hapus akun + scan + avatar + chat |
+| 17 | DELETE | `/api/detection` 🔒         | Hapus semua riwayat scan user + file gambar       |
 
 Dokumen interaktif: <http://localhost:3000/docs> (hanya FastAPI; Socket.io
 tidak muncul di Swagger).
