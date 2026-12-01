@@ -277,6 +277,72 @@ def main() -> int:
         cek("avatar terakhir tetap utuh", r.json().get("avatarUrl") == url2)
         cek("file avatar terakhir masih ada", bool(url2) and c.get(url2).status_code == 200)
 
+        # ── hapus riwayat scan + hapus akun ──
+        print("\n[20] DELETE /api/detection & DELETE /api/auth/account")
+        from app.database import SessionLocal  # noqa: E402
+        from app.models import ChatRoom, Message  # noqa: E402
+
+        def user_baru(nama: str) -> tuple[dict, str, str]:
+            em = f"test_{uuid.uuid4().hex[:8]}@blume.id"
+            rr = c.post("/api/auth/register", json={"name": nama, "email": em, "password": "rahasia123"})
+            return {"Authorization": f"Bearer {rr.json().get('token')}"}, rr.json()["user"]["id"], em
+
+        def scan(h: dict) -> str:
+            rr = c.post("/api/detection", headers=h, files={"image": ("s.jpg", gambar_jpeg(), "image/jpeg")})
+            return rr.json().get("imageUrl", "")
+
+        HA, uid_a, email_a = user_baru("User A")
+        HB, _, _ = user_baru("User B")
+        HK, _, _ = user_baru("User Kosong")
+
+        r = c.delete("/api/detection", headers=HK)
+        cek("hapus semua saat riwayat kosong -> 200", r.status_code == 200, str(r.status_code))
+        cek("success true (kosong)", r.json().get("success") is True if r.status_code == 200 else False)
+
+        img_a = scan(HA)
+        img_b = scan(HB)
+        cek("scan A & B tersedia", bool(img_a) and bool(img_b))
+        r = c.delete("/api/detection", headers=HA)
+        cek("hapus semua riwayat A -> 200", r.status_code == 200, str(r.status_code))
+        cek("histori A kosong", c.get("/api/detection/history", headers=HA).json() == [])
+        cek("gambar scan A terhapus", c.get(img_a).status_code == 404)
+        cek("histori B tetap 1", len(c.get("/api/detection/history", headers=HB).json()) == 1)
+        cek("gambar scan B tetap ada", c.get(img_b).status_code == 200)
+
+        # siapkan data lengkap untuk A: scan baru, avatar, room + pesan
+        img_a2 = scan(HA)
+        r = c.post("/api/auth/avatar", headers=HA, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
+        avatar_a = r.json().get("avatarUrl")
+        dokter = c.get("/api/doctors", headers=HA).json()[0]["id"]
+        room_a = c.post("/api/chat/rooms", headers=HA, json={"doctorId": dokter}).json()["id"]
+        with SessionLocal() as s:
+            s.add(Message(room_id=room_a, sender_id=uid_a, content="halo"))
+            s.commit()
+
+        r = c.request("DELETE", "/api/auth/account", headers=HA, json={"password": "salahbanget"})
+        cek("hapus akun password salah -> 400", r.status_code == 400, str(r.status_code))
+        cek("detail 'Password salah'", r.json().get("detail") == "Password salah")
+        cek("akun A masih ada", c.get("/api/auth/profile", headers=HA).status_code == 200)
+        cek("avatar A masih ada", bool(avatar_a) and c.get(avatar_a).status_code == 200)
+        cek("scan A masih ada", c.get(img_a2).status_code == 200)
+        cek("room A masih ada", c.get(f"/api/chat/{room_a}/messages", headers=HA).status_code == 200)
+
+        r = c.request("DELETE", "/api/auth/account", headers=HA, json={"password": "rahasia123"})
+        cek("hapus akun A -> 200", r.status_code == 200, str(r.status_code))
+        cek("success true (akun)", r.json().get("success") is True if r.status_code == 200 else False)
+        cek("token A -> 401", c.get("/api/auth/profile", headers=HA).status_code == 401)
+        cek("login A -> 401", c.post("/api/auth/login", json={"email": email_a, "password": "rahasia123"}).status_code == 401)
+        cek("avatar A terhapus", bool(avatar_a) and c.get(avatar_a).status_code == 404)
+        cek("gambar scan A terhapus (akun)", c.get(img_a2).status_code == 404)
+        with SessionLocal() as s:
+            cek("room A terhapus dari DB", s.get(ChatRoom, room_a) is None)
+            cek(
+                "pesan A terhapus dari DB",
+                s.query(Message).filter(Message.room_id == room_a).count() == 0,
+            )
+        cek("histori B tidak terganggu", len(c.get("/api/detection/history", headers=HB).json()) == 1)
+        cek("gambar B tidak terganggu", c.get(img_b).status_code == 200)
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

@@ -48,6 +48,10 @@ class ChangePasswordPayload(BaseModel):
     newPassword: str = Field(min_length=6, max_length=128)
 
 
+class DeleteAccountPayload(BaseModel):
+    password: str
+
+
 class UserOut(BaseModel):
     id: str
     name: str

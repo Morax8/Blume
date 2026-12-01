@@ -146,6 +146,30 @@ def create_detection(
     return to_detection_result(row, public_base_url(request))
 
 
+def _unlink_images(names: list[str]) -> None:
+    """Hapus file gambar dari UPLOAD_DIR; kegagalan hanya di-log (DB sudah bersih)."""
+    for name in names:
+        try:
+            (Path(settings.UPLOAD_DIR) / name).unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Gagal menghapus file gambar %s", name)
+
+
+@router.delete("")
+def delete_all_detections(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Hapus semua hasil deteksi milik user + file gambarnya."""
+    rows = db.scalars(select(Detection).where(Detection.user_id == current_user.id)).all()
+    names = [Path(r.image_path).name for r in rows]
+    for r in rows:
+        db.delete(r)
+    db.commit()
+    _unlink_images(names)
+    return {"success": True}
+
+
 @router.get("/history", response_model=list[DetectionHistoryItem])
 def list_history(
     request: Request,

@@ -19,10 +19,11 @@ from .. import schemas
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, public_base_url
-from ..models import User
+from ..models import ChatRoom, Detection, User
 from ..schemas import (
     AuthResponse,
     ChangePasswordPayload,
+    DeleteAccountPayload,
     LoginPayload,
     RegisterPayload,
     UpdateProfilePayload,
@@ -170,3 +171,38 @@ def upload_avatar(
             logger.warning("Gagal menghapus avatar lama %s", old_name)
 
     return to_user_out(current_user)
+
+
+@router.delete("/account")
+def delete_account(
+    payload: DeleteAccountPayload,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Hapus akun permanen: scan + file gambar, avatar, chat room + pesan, lalu user."""
+    if not verify_password(payload.password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Password salah")
+
+    scan_files = [
+        Path(d.image_path).name
+        for d in db.scalars(select(Detection).where(Detection.user_id == current_user.id)).all()
+    ]
+    avatar_file = _avatar_filename(current_user.avatar_url)
+
+    # ChatRoom/Message tidak punya cascade ORM dari User dan SQLite tidak
+    # menegakkan FK secara default, jadi hapus room (cascade ORM ke pesan) eksplisit.
+    for room in db.scalars(select(ChatRoom).where(ChatRoom.user_id == current_user.id)).all():
+        db.delete(room)
+    db.delete(current_user)  # cascade ORM ke detections
+    db.commit()
+
+    upload_dir = Path(settings.UPLOAD_DIR)
+    targets = [upload_dir / n for n in scan_files]
+    if avatar_file:
+        targets.append(upload_dir / AVATAR_SUBDIR / avatar_file)
+    for path in targets:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Gagal menghapus file %s", path.name)
+    return {"success": True}
