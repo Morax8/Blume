@@ -19,6 +19,7 @@ import { DoctorListScreen } from '../screens/consultation/DoctorListScreen';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { EditProfileScreen } from '../screens/profile/EditProfileScreen';
+import { NotificationsScreen } from '../screens/profile/NotificationsScreen';
 import { AboutScreen } from '../screens/profile/AboutScreen';
 import { HelpScreen } from '../screens/profile/HelpScreen';
 import { Colors, FontSize, Spacing } from '../utils/constants';
@@ -79,6 +80,7 @@ function ProfileStackNavigator(): React.JSX.Element {
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="Profile" component={ProfileScreen} />
       <ProfileStack.Screen name="EditProfile" component={EditProfileScreen} />
+      <ProfileStack.Screen name="Notifications" component={NotificationsScreen} />
       <ProfileStack.Screen name="Help" component={HelpScreen} />
       <ProfileStack.Screen name="About" component={AboutScreen} />
     </ProfileStack.Navigator>
