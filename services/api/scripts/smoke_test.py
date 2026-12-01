@@ -343,6 +343,31 @@ def main() -> int:
         cek("histori B tidak terganggu", len(c.get("/api/detection/history", headers=HB).json()) == 1)
         cek("gambar B tidak terganggu", c.get(img_b).status_code == 200)
 
+        # ── review akhir: avatar palsu & avatarUrl yang dikontrol user ──
+        print("\n[21] avatar: isi bukan gambar & avatarUrl palsu")
+        HV, _, _ = user_baru("Korban")
+        HM, _, _ = user_baru("Penyerang")
+        r = c.post(av, headers=HV, files={"image": ("v.jpg", gambar_jpeg(), "image/jpeg")})
+        url_korban = r.json().get("avatarUrl")
+        r = c.post(av, headers=HM, files={"image": ("x.jpg", b"ini bukan gambar", "image/jpeg")})
+        cek("isi bukan gambar berlabel image/jpeg -> 400", r.status_code == 400, str(r.status_code))
+        cek(
+            "avatar belum terisi",
+            c.get("/api/auth/profile", headers=HM).json().get("avatarUrl") in (None, ""),
+        )
+
+        r = c.patch("/api/auth/profile", headers=HM, json={"avatarUrl": url_korban})
+        cek(
+            "PATCH avatarUrl tidak mengubah avatar",
+            c.get("/api/auth/profile", headers=HM).json().get("avatarUrl") in (None, ""),
+            str(r.status_code),
+        )
+        c.post(av, headers=HM, files={"image": ("m.jpg", gambar_jpeg(), "image/jpeg")})
+        cek(
+            "avatar korban tetap ada setelah penyerang upload",
+            bool(url_korban) and c.get(url_korban).status_code == 200,
+        )
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

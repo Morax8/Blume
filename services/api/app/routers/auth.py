@@ -8,10 +8,13 @@ di aplikasi React Native).
 """
 
 import logging
+import re
+from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -98,8 +101,8 @@ def update_profile(
         current_user.name = payload.name
     if payload.phone is not None:
         current_user.phone = payload.phone
-    if payload.avatarUrl is not None:
-        current_user.avatar_url = payload.avatarUrl
+    # avatarUrl sengaja diabaikan: avatar hanya diubah lewat POST /auth/avatar,
+    # supaya URL yang dikontrol user tidak menentukan file mana yang dihapus server.
 
     db.commit()
     db.refresh(current_user)
@@ -125,10 +128,16 @@ def change_password(
     return {"success": True}
 
 
+# Nama file avatar yang dibuat server: uuid4 hex + ekstensi yang diizinkan.
+_AVATAR_NAME = re.compile(r"[0-9a-f]{32}\.(?:jpg|jpeg|png|webp|bmp)")
+
+
 def _avatar_filename(url: str | None) -> str | None:
-    """Nama file avatar bila URL menunjuk ke /uploads/avatars/, selain itu None."""
+    """Nama file avatar buatan server dari URL /uploads/avatars/, selain itu None."""
     if url and f"/uploads/{AVATAR_SUBDIR}/" in url:
-        return Path(url).name
+        name = Path(url).name
+        if _AVATAR_NAME.fullmatch(name):
+            return name
     return None
 
 
@@ -150,6 +159,10 @@ def upload_avatar(
             status_code=413,
             detail=f"Ukuran gambar maksimal {settings.MAX_UPLOAD_MB} MB",
         )
+    try:
+        Image.open(BytesIO(data)).verify()
+    except Exception as exc:  # noqa: BLE001 — isi bukan gambar valid
+        raise HTTPException(status_code=400, detail="File harus berupa gambar") from exc
 
     ext = Path(image.filename or "").suffix.lower()
     if ext not in ALLOWED_EXT:
