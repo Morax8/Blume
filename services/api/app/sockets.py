@@ -21,7 +21,7 @@ from urllib.parse import parse_qs
 
 import socketio
 
-from . import schemas
+from . import booking, schemas
 from .database import SessionLocal
 from .models import ChatRoom, Message
 from .security import decode_access_token
@@ -54,14 +54,37 @@ async def connect(sid: str, environ: dict, auth: dict | None):
     logger.info("Socket terhubung: sid=%s user=%s", sid, user_id)
 
 
+MAX_MESSAGE_LENGTH = 2000
+
+
+def _fail(code: str) -> dict:
+    return {"ok": False, "error": code}
+
+
+async def _user_id(sid: str) -> str | None:
+    session = await sio.get_session(sid)
+    return session.get("user_id") if session else None
+
+
 @sio.on("joinRoom")
 async def join_room(sid: str, data):
-    """Masuk ke room chat supaya ikut menerima broadcast pesan."""
+    """Masuk ke room chat; hanya pemilik room. Ack: {ok} / {ok:false, error}."""
+    user_id = await _user_id(sid)
     room_id = data.get("roomId") if isinstance(data, dict) else None
-    if not room_id:
-        return False
+    if not user_id or not room_id:
+        return _fail("room_tidak_valid")
+
+    db = SessionLocal()
+    try:
+        room = db.get(ChatRoom, room_id)
+        if room is None or room.user_id != user_id:
+            return _fail("room_tidak_valid")
+    finally:
+        db.close()
+
     await sio.enter_room(sid, room_id)
     logger.info("joinRoom: sid=%s room=%s", sid, room_id)
+    return {"ok": True}
 
 
 @sio.on("leaveRoom")
@@ -69,30 +92,36 @@ async def leave_room(sid: str, data):
     """Keluar dari room chat."""
     room_id = data.get("roomId") if isinstance(data, dict) else None
     if not room_id:
-        return False
+        return _fail("room_tidak_valid")
     await sio.leave_room(sid, room_id)
     logger.info("leaveRoom: sid=%s room=%s", sid, room_id)
+    return {"ok": True}
 
 
 @sio.on("sendMessage")
 async def send_message(sid: str, data):
-    """Simpan pesan ke DB lalu broadcast 'receiveMessage' ke seluruh room."""
-    session = await sio.get_session(sid)
-    user_id = session.get("user_id") if session else None
+    """Simpan pesan lalu broadcast 'receiveMessage'; hanya pemilik room dan
+    hanya saat sesi booking berlangsung. Ack: {ok} / {ok:false, error}."""
+    user_id = await _user_id(sid)
     if not user_id or not isinstance(data, dict):
-        return False
+        return _fail("room_tidak_valid")
 
     room_id = data.get("roomId")
     content = str(data.get("content") or "").strip()
-    if not room_id or not content:
-        return False
+    if not room_id:
+        return _fail("room_tidak_valid")
+    if not content:
+        return _fail("pesan_kosong")
+    if len(content) > MAX_MESSAGE_LENGTH:
+        return _fail("pesan_terlalu_panjang")
 
     db = SessionLocal()
     try:
-        # Pastikan room ada sebelum menyimpan pesan
         room = db.get(ChatRoom, room_id)
-        if room is None:
-            return False
+        if room is None or room.user_id != user_id:
+            return _fail("room_tidak_valid")
+        if booking.active_appointment(db, user_id, room.doctor_id, booking.now_utc()) is None:
+            return _fail("sesi_belum_dibuka_atau_selesai")
 
         message = Message(room_id=room_id, sender_id=user_id, content=content)
         db.add(message)
@@ -111,6 +140,7 @@ async def send_message(sid: str, data):
         db.close()
 
     await sio.emit("receiveMessage", payload, room=room_id)
+    return {"ok": True}
 
 
 @sio.event

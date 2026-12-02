@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -23,7 +24,10 @@ import socketio  # noqa: E402
 import uvicorn  # noqa: E402
 from PIL import Image  # noqa: E402
 
+from app import booking  # noqa: E402
+from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Appointment  # noqa: E402
 
 PORT = 3099
 BASE = f"http://127.0.0.1:{PORT}"
@@ -172,6 +176,20 @@ def main() -> int:
             r = c.get(f"/api/detection/{det_id}", headers=H)
             cek("status 200", r.status_code == 200, str(r.status_code))
 
+        # ── chat butuh booking: pesan slot lalu masuk jendela sesi ──
+        jam_asli_chat = booking.now_utc
+        appt_chat_id = None
+        if docs:
+            booking.now_utc = lambda: datetime(2026, 12, 14, 3, 0, 0)
+            r = c.post(
+                "/api/appointments",
+                headers=H,
+                json={"doctorId": docs[0]["id"], "startsAt": "2026-12-15T02:00:00Z"},
+            )
+            appt_chat_id = r.json().get("id") if r.status_code == 201 else None
+            cek("booking untuk chat -> 201", r.status_code == 201, str(r.status_code))
+            booking.now_utc = lambda: datetime(2026, 12, 15, 2, 5, 0)  # di dalam sesi
+
         # ── chat ──
         print("\n[15] POST /api/chat/rooms")
         room_id = None
@@ -206,7 +224,8 @@ def main() -> int:
             if room_id:
                 sio.emit("joinRoom", {"roomId": room_id})
                 time.sleep(0.4)
-                sio.emit("sendMessage", {"roomId": room_id, "content": "halo dokter"})
+                ack = sio.call("sendMessage", {"roomId": room_id, "content": "halo dokter"}, timeout=10)
+                cek("ack ok", isinstance(ack, dict) and ack.get("ok") is True, str(ack))
                 ketemu = event.wait(timeout=10)
                 cek("receiveMessage diterima", ketemu)
                 if ketemu:
@@ -218,12 +237,387 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             cek("socket", False, f"{type(exc).__name__}: {exc}")
 
+        booking.now_utc = jam_asli_chat
+        if appt_chat_id:
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.id == appt_chat_id).delete(
+                    synchronize_session=False
+                )
+                db.commit()
+
         # ── cleanup ──
         print("\n[18] DELETE /api/detection/{id}")
         if det_id:
             r = c.delete(f"/api/detection/{det_id}", headers=H)
             cek("status 200", r.status_code == 200, str(r.status_code))
             cek("success true", r.json().get("success") is True if r.status_code == 200 else False)
+
+        # ── ganti password + avatar ──
+        print("\n[19] POST /api/auth/change-password & /api/auth/avatar")
+        email19 = f"test_{uuid.uuid4().hex[:8]}@blume.id"
+        r = c.post("/api/auth/register", json={"name": "Ganti Pass", "email": email19, "password": "rahasia123"})
+        H19 = {"Authorization": f"Bearer {r.json().get('token')}"}
+        cp = "/api/auth/change-password"
+
+        r = c.post(cp, headers=H19, json={"currentPassword": "salah123", "newPassword": "rahasia456"})
+        cek("password lama salah -> 400", r.status_code == 400, str(r.status_code))
+        cek("detail 'Password lama salah'", r.json().get("detail") == "Password lama salah")
+        r = c.post(cp, headers=H19, json={"currentPassword": "rahasia123", "newPassword": "rahasia123"})
+        cek("password baru sama -> 400", r.status_code == 400, str(r.status_code))
+        cek(
+            "detail beda dari lama",
+            r.json().get("detail") == "Password baru harus berbeda dari password lama",
+        )
+        r = c.post(cp, headers=H19, json={"currentPassword": "rahasia123", "newPassword": "12345"})
+        cek("password baru 5 karakter -> 422", r.status_code == 422, str(r.status_code))
+        r = c.post(cp, headers=H19, json={"currentPassword": "rahasia123", "newPassword": "rahasia456"})
+        cek("ganti sukses 200", r.status_code == 200, str(r.status_code))
+        cek("success true", r.json().get("success") is True if r.status_code == 200 else False)
+        r = c.post("/api/auth/login", json={"email": email19, "password": "rahasia123"})
+        cek("login password lama -> 401", r.status_code == 401, str(r.status_code))
+        r = c.post("/api/auth/login", json={"email": email19, "password": "rahasia456"})
+        cek("login password baru -> 200", r.status_code == 200, str(r.status_code))
+
+        av = "/api/auth/avatar"
+        r = c.post(av, headers=H19, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
+        cek("avatar 200", r.status_code == 200, str(r.status_code))
+        url1 = r.json().get("avatarUrl") if r.status_code == 200 else None
+        cek("avatarUrl di /uploads/avatars/", bool(url1) and "/uploads/avatars/" in url1, str(url1))
+        cek("file avatar bisa diambil", bool(url1) and c.get(url1).status_code == 200)
+
+        r = c.post(av, headers=H19, files={"image": ("b.jpg", gambar_jpeg(), "image/jpeg")})
+        url2 = r.json().get("avatarUrl") if r.status_code == 200 else None
+        cek("avatar kedua -> URL berbeda", bool(url2) and url2 != url1)
+        cek("file avatar lama terhapus", bool(url1) and c.get(url1).status_code == 404)
+
+        r = c.post(av, headers=H19, files={"image": ("x.txt", b"bukan gambar", "text/plain")})
+        cek("non-gambar -> 400", r.status_code == 400, str(r.status_code))
+        cek("detail 'File harus berupa gambar'", r.json().get("detail") == "File harus berupa gambar")
+        r = c.post(av, headers=H19, files={"image": ("k.jpg", b"", "image/jpeg")})
+        cek("file kosong -> 400", r.status_code == 400, str(r.status_code))
+        from app.config import settings  # noqa: E402
+
+        besar = b"0" * (settings.MAX_UPLOAD_MB * 1024 * 1024 + 1)
+        r = c.post(av, headers=H19, files={"image": ("besar.jpg", besar, "image/jpeg")})
+        cek("terlalu besar -> 413", r.status_code == 413, str(r.status_code))
+        r = c.get("/api/auth/profile", headers=H19)
+        cek("avatar terakhir tetap utuh", r.json().get("avatarUrl") == url2)
+        cek("file avatar terakhir masih ada", bool(url2) and c.get(url2).status_code == 200)
+
+        # ── hapus riwayat scan + hapus akun ──
+        print("\n[20] DELETE /api/detection & DELETE /api/auth/account")
+        from app.models import ChatRoom, Message  # noqa: E402
+
+        def user_baru(nama: str) -> tuple[dict, str, str]:
+            em = f"test_{uuid.uuid4().hex[:8]}@blume.id"
+            rr = c.post("/api/auth/register", json={"name": nama, "email": em, "password": "rahasia123"})
+            return {"Authorization": f"Bearer {rr.json().get('token')}"}, rr.json()["user"]["id"], em
+
+        def scan(h: dict) -> str:
+            rr = c.post("/api/detection", headers=h, files={"image": ("s.jpg", gambar_jpeg(), "image/jpeg")})
+            return rr.json().get("imageUrl", "")
+
+        HA, uid_a, email_a = user_baru("User A")
+        HB, _, _ = user_baru("User B")
+        HK, _, _ = user_baru("User Kosong")
+
+        r = c.delete("/api/detection", headers=HK)
+        cek("hapus semua saat riwayat kosong -> 200", r.status_code == 200, str(r.status_code))
+        cek("success true (kosong)", r.json().get("success") is True if r.status_code == 200 else False)
+
+        img_a = scan(HA)
+        img_b = scan(HB)
+        cek("scan A & B tersedia", bool(img_a) and bool(img_b))
+        r = c.delete("/api/detection", headers=HA)
+        cek("hapus semua riwayat A -> 200", r.status_code == 200, str(r.status_code))
+        cek("histori A kosong", c.get("/api/detection/history", headers=HA).json() == [])
+        cek("gambar scan A terhapus", c.get(img_a).status_code == 404)
+        cek("histori B tetap 1", len(c.get("/api/detection/history", headers=HB).json()) == 1)
+        cek("gambar scan B tetap ada", c.get(img_b).status_code == 200)
+
+        # siapkan data lengkap untuk A: scan baru, avatar, room + pesan
+        img_a2 = scan(HA)
+        r = c.post("/api/auth/avatar", headers=HA, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
+        avatar_a = r.json().get("avatarUrl")
+        dokter = c.get("/api/doctors", headers=HA).json()[0]["id"]
+        with SessionLocal() as s:  # room butuh booking; terhapus bersama akun A
+            s.add(Appointment(user_id=uid_a, doctor_id=dokter, starts_at=datetime(2031, 1, 1, 2, 0)))
+            s.commit()
+        room_a = c.post("/api/chat/rooms", headers=HA, json={"doctorId": dokter}).json()["id"]
+        with SessionLocal() as s:
+            s.add(Message(room_id=room_a, sender_id=uid_a, content="halo"))
+            s.commit()
+
+        r = c.request("DELETE", "/api/auth/account", headers=HA, json={"password": "salahbanget"})
+        cek("hapus akun password salah -> 400", r.status_code == 400, str(r.status_code))
+        cek("detail 'Password salah'", r.json().get("detail") == "Password salah")
+        cek("akun A masih ada", c.get("/api/auth/profile", headers=HA).status_code == 200)
+        cek("avatar A masih ada", bool(avatar_a) and c.get(avatar_a).status_code == 200)
+        cek("scan A masih ada", c.get(img_a2).status_code == 200)
+        cek("room A masih ada", c.get(f"/api/chat/{room_a}/messages", headers=HA).status_code == 200)
+
+        r = c.request("DELETE", "/api/auth/account", headers=HA, json={"password": "rahasia123"})
+        cek("hapus akun A -> 200", r.status_code == 200, str(r.status_code))
+        cek("success true (akun)", r.json().get("success") is True if r.status_code == 200 else False)
+        cek("token A -> 401", c.get("/api/auth/profile", headers=HA).status_code == 401)
+        cek("login A -> 401", c.post("/api/auth/login", json={"email": email_a, "password": "rahasia123"}).status_code == 401)
+        cek("avatar A terhapus", bool(avatar_a) and c.get(avatar_a).status_code == 404)
+        cek("gambar scan A terhapus (akun)", c.get(img_a2).status_code == 404)
+        with SessionLocal() as s:
+            cek("room A terhapus dari DB", s.get(ChatRoom, room_a) is None)
+            cek(
+                "pesan A terhapus dari DB",
+                s.query(Message).filter(Message.room_id == room_a).count() == 0,
+            )
+        cek("histori B tidak terganggu", len(c.get("/api/detection/history", headers=HB).json()) == 1)
+        cek("gambar B tidak terganggu", c.get(img_b).status_code == 200)
+
+        # ── review akhir: avatar palsu & avatarUrl yang dikontrol user ──
+        print("\n[21] avatar: isi bukan gambar & avatarUrl palsu")
+        HV, _, _ = user_baru("Korban")
+        HM, _, _ = user_baru("Penyerang")
+        r = c.post(av, headers=HV, files={"image": ("v.jpg", gambar_jpeg(), "image/jpeg")})
+        url_korban = r.json().get("avatarUrl")
+        r = c.post(av, headers=HM, files={"image": ("x.jpg", b"ini bukan gambar", "image/jpeg")})
+        cek("isi bukan gambar berlabel image/jpeg -> 400", r.status_code == 400, str(r.status_code))
+        cek(
+            "avatar belum terisi",
+            c.get("/api/auth/profile", headers=HM).json().get("avatarUrl") in (None, ""),
+        )
+
+        r = c.patch("/api/auth/profile", headers=HM, json={"avatarUrl": url_korban})
+        cek(
+            "PATCH avatarUrl tidak mengubah avatar",
+            c.get("/api/auth/profile", headers=HM).json().get("avatarUrl") in (None, ""),
+            str(r.status_code),
+        )
+        c.post(av, headers=HM, files={"image": ("m.jpg", gambar_jpeg(), "image/jpeg")})
+        cek(
+            "avatar korban tetap ada setelah penyerang upload",
+            bool(url_korban) and c.get(url_korban).status_code == 200,
+        )
+
+        # ── slot dokter ──
+        print("\n[22] GET /api/doctors/{id}/slots")
+        HS, _, _ = user_baru("User Slot")
+        dokter_id = c.get("/api/doctors", headers=HS).json()[0]["id"]
+        hari_ini_wib = (datetime.now(timezone.utc) + timedelta(hours=7)).date()
+        besok = (hari_ini_wib + timedelta(days=1)).isoformat()
+        r = c.get(f"/api/doctors/{dokter_id}/slots", headers=HS, params={"date": besok})
+        cek("slots besok 200", r.status_code == 200, str(r.status_code))
+        sl = r.json() if r.status_code == 200 else []
+        cek("16 slot (09:00-16:30)", len(sl) == 16, str(len(sl)))
+        cek("slot pertama 09:00 WIB = 02:00Z", bool(sl) and sl[0]["startsAt"].endswith("T02:00:00Z"), str(sl[:1]))
+        cek("semua tersedia", bool(sl) and all(x["available"] for x in sl))
+        kemarin = (hari_ini_wib - timedelta(days=1)).isoformat()
+        r = c.get(f"/api/doctors/{dokter_id}/slots", headers=HS, params={"date": kemarin})
+        cek("kemarin -> 400", r.status_code == 400, str(r.status_code))
+        jauh = (hari_ini_wib + timedelta(days=7)).isoformat()
+        r = c.get(f"/api/doctors/{dokter_id}/slots", headers=HS, params={"date": jauh})
+        cek("hari ke-8 -> 400", r.status_code == 400, str(r.status_code))
+        r = c.get("/api/doctors/tidak-ada/slots", headers=HS, params={"date": besok})
+        cek("dokter palsu -> 404", r.status_code == 404, str(r.status_code))
+        r = c.get(f"/api/doctors/{dokter_id}/slots", params={"date": besok})
+        cek("tanpa token -> 401", r.status_code == 401, str(r.status_code))
+
+        # ── booking ──
+        print("\n[23] /api/appointments (buat, daftar, batal)")
+        jam_asli = booking.now_utc
+        booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)  # Kamis 10:00 WIB
+        ap = "/api/appointments"
+        slot_a = "2026-12-11T02:00:00Z"  # Jumat 09:00 WIB
+        user_ids: list[str] = []
+        try:
+            HU1, uid1, _ = user_baru("Booking Satu")
+            HU2, uid2, _ = user_baru("Booking Dua")
+            user_ids += [uid1, uid2]
+
+            r = c.post(ap, headers=HU1, json={"doctorId": dokter_id, "startsAt": slot_a, "note": "jerawat"})
+            cek("booking sah -> 201", r.status_code == 201, str(r.status_code))
+            b1 = r.json() if r.status_code == 201 else {}
+            cek("phase upcoming", b1.get("phase") == "upcoming", str(b1.get("phase")))
+            cek("endsAt +30 menit", b1.get("endsAt") == "2026-12-11T02:30:00Z", str(b1.get("endsAt")))
+            cek("membawa data dokter", (b1.get("doctor") or {}).get("id") == dokter_id)
+
+            r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": slot_a})
+            cek("slot sama user lain -> 409", r.status_code == 409, str(r.status_code))
+            cek("detail 'Slot sudah dipesan'", r.json().get("detail") == "Slot sudah dipesan")
+
+            salah = {
+                "masa lalu": "2026-12-10T02:00:00Z",
+                "menit 15": "2026-12-11T02:15:00Z",
+                "jam 08:30 WIB": "2026-12-11T01:30:00Z",
+                "jam 17:00 WIB": "2026-12-11T10:00:00Z",
+                "hari ke-8": "2026-12-17T02:00:00Z",
+            }
+            for nama, nilai in salah.items():
+                r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": nilai})
+                cek(f"{nama} -> 400", r.status_code == 400, str(r.status_code))
+            cek("tidak ada booking tersimpan dari yang ditolak", c.get(ap, headers=HU2).json() == [])
+            r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": "2026-12-16T02:00:00Z"})
+            cek("hari ke-7 (batas) -> 201", r.status_code == 201, str(r.status_code))
+            r = c.post(
+                ap,
+                headers=HU2,
+                json={"doctorId": dokter_id, "startsAt": "2026-12-12T02:00:00Z", "note": "x" * 501},
+            )
+            cek("catatan 501 karakter -> 422", r.status_code == 422, str(r.status_code))
+            r = c.post(ap, headers=HU2, json={"doctorId": "tidak-ada", "startsAt": "2026-12-12T02:00:00Z"})
+            cek("dokter palsu -> 404", r.status_code == 404, str(r.status_code))
+            cek("tanpa token -> 401", c.get(ap).status_code == 401)
+
+            cek("list user1 hanya miliknya", [x["id"] for x in c.get(ap, headers=HU1).json()] == [b1.get("id")])
+            r = c.get(f"{ap}/{b1.get('id')}", headers=HU1)
+            cek("detail milik sendiri 200", r.status_code == 200, str(r.status_code))
+            r = c.get(f"{ap}/{b1.get('id')}", headers=HU2)
+            cek("detail milik orang lain -> 404", r.status_code == 404, str(r.status_code))
+            r = c.delete(f"{ap}/{b1.get('id')}", headers=HU2)
+            cek("batalkan milik orang lain -> 404", r.status_code == 404, str(r.status_code))
+
+            r = c.delete(f"{ap}/{b1.get('id')}", headers=HU1)
+            cek("batalkan sendiri -> 200", r.status_code == 200, str(r.status_code))
+            r = c.get(f"{ap}/{b1.get('id')}", headers=HU1)
+            cek("phase cancelled", r.json().get("phase") == "cancelled", str(r.json().get("phase")))
+            sl = c.get(f"/api/doctors/{dokter_id}/slots", headers=HU1, params={"date": "2026-12-11"}).json()
+            cek("slot kembali tersedia", sl[0]["available"] is True, str(sl[:1]))
+            r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": slot_a})
+            cek("slot dibatalkan bisa dipesan user lain", r.status_code == 201, str(r.status_code))
+            b2 = r.json() if r.status_code == 201 else {}
+            sl = c.get(f"/api/doctors/{dokter_id}/slots", headers=HU1, params={"date": "2026-12-11"}).json()
+            cek("slot terisi tidak tersedia", sl[0]["available"] is False, str(sl[:1]))
+
+            booking.now_utc = lambda: datetime(2026, 12, 11, 2, 5, 0)  # sesi sudah mulai
+            r = c.delete(f"{ap}/{b2.get('id')}", headers=HU2)
+            cek("batal setelah mulai -> 400", r.status_code == 400, str(r.status_code))
+            r = c.get(f"{ap}/{b2.get('id')}", headers=HU2)
+            cek("phase active", r.json().get("phase") == "active", str(r.json().get("phase")))
+
+            # jaminan level database: dua booking aktif di slot yang sama tidak mungkin
+            from sqlalchemy.exc import IntegrityError  # noqa: E402
+
+            try:
+                with SessionLocal() as db:
+                    db.add(Appointment(user_id=uid1, doctor_id=dokter_id, starts_at=datetime(2026, 12, 11, 2, 0)))
+                    db.commit()
+                ganda = False
+            except IntegrityError:
+                ganda = True
+            cek("slot ganda ditolak oleh database (IntegrityError)", ganda)
+
+            HU3, uid3, email3 = user_baru("Booking Tiga")
+            user_ids.append(uid3)
+            c.post(ap, headers=HU3, json={"doctorId": dokter_id, "startsAt": "2026-12-14T02:00:00Z"})
+            r = c.request("DELETE", "/api/auth/account", headers=HU3, json={"password": "rahasia123"})
+            cek("hapus akun -> 200", r.status_code == 200, str(r.status_code))
+            with SessionLocal() as db:
+                sisa = db.query(Appointment).filter(Appointment.user_id == uid3).count()
+            cek("booking ikut terhapus bersama akun", sisa == 0, str(sisa))
+        finally:
+            booking.now_utc = jam_asli
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(user_ids)).delete(
+                    synchronize_session=False
+                )
+                db.commit()
+
+        # ── chat dijaga booking ──
+        print("\n[24] chat: booking, kepemilikan room, jendela sesi")
+        jam_asli24 = booking.now_utc
+        ids24: list[str] = []
+        sockets24: list = []
+
+        def socket_user(token_user: str):
+            cl = socketio.Client(logger=False, engineio_logger=False)
+            cl.connect(BASE, auth={"token": token_user}, transports=["websocket"], wait_timeout=10)
+            sockets24.append(cl)
+            return cl
+
+        def token_of(h: dict) -> str:
+            return h["Authorization"].split(" ", 1)[1]
+
+        slot_c = "2026-12-12T02:00:00Z"  # Sabtu 09:00-09:30 WIB
+        try:
+            HC, uidc, _ = user_baru("Chat Pemilik")
+            HX, uidx, _ = user_baru("Chat Penyerang")
+            HN, uidn, _ = user_baru("Chat Tanpa Booking")
+            ids24 += [uidc, uidx, uidn]
+            rooms = "/api/chat/rooms"
+
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            r = c.post(rooms, headers=HN, json={"doctorId": dokter_id})
+            cek("room tanpa booking -> 403", r.status_code == 403, str(r.status_code))
+            cek("detail 'Booking dulu untuk konsultasi'", r.json().get("detail") == "Booking dulu untuk konsultasi")
+
+            r = c.post("/api/appointments", headers=HC, json={"doctorId": dokter_id, "startsAt": slot_c})
+            cek("booking pemilik 201", r.status_code == 201, str(r.status_code))
+            r = c.post(rooms, headers=HC, json={"doctorId": dokter_id})
+            cek("room dengan booking -> 200", r.status_code == 200, str(r.status_code))
+            room_c = r.json().get("id")
+
+            # penyerang punya booking sendiri (dokter lain) tapi bukan pemilik room
+            doktor_lain = c.get("/api/doctors", headers=HX).json()[1]["id"]
+            c.post("/api/appointments", headers=HX, json={"doctorId": doktor_lain, "startsAt": slot_c})
+
+            cl_c = socket_user(token_of(HC))
+            cl_x = socket_user(token_of(HX))
+
+            # sebelum sesi
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "terlalu cepat"}, timeout=10)
+            cek("sebelum sesi ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            cek("kode sebelum sesi", (ack or {}).get("error") == "sesi_belum_dibuka_atau_selesai", str(ack))
+
+            # di dalam sesi
+            booking.now_utc = lambda: datetime(2026, 12, 12, 2, 5, 0)
+            ack = cl_x.call("joinRoom", {"roomId": room_c}, timeout=10)
+            cek("penyerang joinRoom ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            ack = cl_x.call("sendMessage", {"roomId": room_c, "content": "nyelonong"}, timeout=10)
+            cek("penyerang sendMessage ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            r = c.get(f"/api/chat/{room_c}/messages", headers=HX)
+            cek("penyerang GET messages -> 404", r.status_code == 404, str(r.status_code))
+
+            ack = cl_c.call("joinRoom", {"roomId": room_c}, timeout=10)
+            cek("pemilik joinRoom ok", isinstance(ack, dict) and ack.get("ok") is True, str(ack))
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "halo dok"}, timeout=10)
+            cek("pemilik kirim di dalam sesi ok", isinstance(ack, dict) and ack.get("ok") is True, str(ack))
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "x" * 2001}, timeout=10)
+            cek("2001 karakter ditolak", (ack or {}).get("error") == "pesan_terlalu_panjang", str(ack))
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "   "}, timeout=10)
+            cek("pesan kosong ditolak", (ack or {}).get("error") == "pesan_kosong", str(ack))
+
+            # setelah sesi
+            booking.now_utc = lambda: datetime(2026, 12, 12, 2, 31, 0)
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "telat"}, timeout=10)
+            cek("setelah sesi ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            msgs = c.get(f"/api/chat/{room_c}/messages", headers=HC).json()
+            cek("hanya pesan sesi yang tersimpan", [m["content"] for m in msgs] == ["halo dok"], str(msgs))
+
+            # booking dibatalkan -> chat ditolak
+            HW, uidw, _ = user_baru("Chat Batal")
+            ids24.append(uidw)
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            r = c.post("/api/appointments", headers=HW, json={"doctorId": dokter_id, "startsAt": "2026-12-12T03:00:00Z"})
+            appt_w = r.json().get("id")
+            room_w = c.post(rooms, headers=HW, json={"doctorId": dokter_id}).json().get("id")
+            c.delete(f"/api/appointments/{appt_w}", headers=HW)
+            booking.now_utc = lambda: datetime(2026, 12, 12, 3, 5, 0)
+            cl_w = socket_user(token_of(HW))
+            cl_w.call("joinRoom", {"roomId": room_w}, timeout=10)
+            ack = cl_w.call("sendMessage", {"roomId": room_w, "content": "batal"}, timeout=10)
+            cek("booking dibatalkan -> ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+        except Exception as exc:  # noqa: BLE001
+            cek("chat gating", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli24
+            for cl in sockets24:
+                try:
+                    cl.disconnect()
+                except Exception:  # noqa: BLE001
+                    pass
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(ids24)).delete(
+                    synchronize_session=False
+                )
+                db.commit()
 
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")

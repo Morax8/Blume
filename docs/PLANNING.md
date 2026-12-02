@@ -58,6 +58,8 @@ Blume/
 31. [x] **Screen OTP** — `OtpScreen.tsx` + `authService.verifyOtp` + flag `ENABLE_OTP` (default false)
 32. [x] **Image picker galeri** — `react-native-image-picker` di `CameraScanScreen`
 33. [ ] **JDK 24 → 17** — RN idealnya 17/21, sekarang 24 (risiko)
+33a. [x] **Menu Profil berfungsi** — Edit Profil (nama, telepon, foto), Notifikasi (preferensi lokal, push belum aktif), Privasi & Keamanan (ganti password, hapus riwayat scan, hapus akun), Bantuan (FAQ), Tentang Blume. Backend +4 endpoint (jadi 17). Spec: `docs/superpowers/specs/2026-12-01-profile-menu-design.md`
+33b. [x] **Booking konsultasi + jendela sesi chat** — user memilih dokter, tanggal (7 hari) dan slot 30 menit (09:00–16:30 WIB), lalu chat hanya terbuka pada jam booking selama 30 menit (server yang memutuskan). Backend +5 endpoint (jadi 22) dan socket kini mengecek kepemilikan room. Layar baru: Booking, Jadwal Saya; kartu dokter bergaya Home. Sisi dokter (akun dokter membalas) ditunda. Smoke test 144 assert. Spec: `docs/superpowers/specs/2026-12-02-booking-konsultasi-design.md`
 
 ## FASE 2 — ML (model & artefak)
 
@@ -92,7 +94,7 @@ Blume/
 59. [x] **`GET /health`** — `modelMode`, `modelLoaded`, `numClasses`, `database`
 60. [x] **`requirements.txt` + `requirements-ml.txt` + README** — demo vs real mode
 61. [x] **Verifikasi mode real** — `load_state_dict(strict=True)` lolos, 115.071.606 parameter, latensi CPU 170–342 ms/gambar
-62. [x] **Smoke test otomatis** — `services/api/scripts/smoke_test.py`, 41 assert lolos (13 endpoint + static `/uploads` + socket)
+62. [x] **Smoke test otomatis** — `services/api/scripts/smoke_test.py`, 85 assert lolos (17 endpoint + static `/uploads` + socket)
 
 ## FASE 4 — Deploy (Oracle)
 
@@ -146,7 +148,7 @@ Blume/
 |---|---|---|
 | 1. Frontend | ~2 jam | ✅ selesai (sisa 2 item opsional: audit Figma, JDK 24→17) |
 | 2. ML artefak | — | ✅ selesai |
-| 3. Backend | ~9 jam | ✅ selesai — 41 assert lolos, mode real 229 ms/gambar |
+| 3. Backend | ~9 jam | ✅ selesai — 85 assert lolos, mode real 229 ms/gambar |
 | 4. Deploy Oracle | ~3 jam | ⬜ belum (dikerjakan sendiri oleh user) |
 | 5. Wiring | ~2 jam | 🟡 kode selesai, tinggal tes manual di emulator |
 | 6. Testing & dokumentasi | ~3 jam | ⬜ belum |

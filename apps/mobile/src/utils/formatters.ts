@@ -79,3 +79,10 @@ export function formatConfidence(confidence: number): string {
   if (!Number.isFinite(confidence)) return '-';
   return `${(confidence * 100).toFixed(1)}%`;
 }
+
+/** "Rp150.000" (pemisah ribuan manual, tidak bergantung Intl). */
+export function formatRupiah(value: number): string {
+  return `Rp${Math.round(value)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}

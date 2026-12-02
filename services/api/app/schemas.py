@@ -43,6 +43,15 @@ class UpdateProfilePayload(BaseModel):
     avatarUrl: Optional[str] = Field(default=None, max_length=500)
 
 
+class ChangePasswordPayload(BaseModel):
+    currentPassword: str
+    newPassword: str = Field(min_length=6, max_length=128)
+
+
+class DeleteAccountPayload(BaseModel):
+    password: str
+
+
 class UserOut(BaseModel):
     id: str
     name: str
@@ -70,6 +79,32 @@ class DoctorOut(BaseModel):
     rating: Optional[float] = None
     isOnline: Optional[bool] = None
     price: Optional[int] = None
+
+
+# ─────────────────────────────────────────────────────────────
+# Booking konsultasi
+# ─────────────────────────────────────────────────────────────
+class SlotOut(BaseModel):
+    startsAt: str
+    available: bool
+
+
+class AppointmentCreate(BaseModel):
+    doctorId: str
+    startsAt: datetime
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class AppointmentOut(BaseModel):
+    id: str
+    doctorId: str
+    doctor: DoctorOut
+    startsAt: str
+    endsAt: str
+    note: Optional[str] = None
+    status: str
+    phase: str
+    serverNow: str
 
 
 # ─────────────────────────────────────────────────────────────

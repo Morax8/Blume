@@ -15,9 +15,16 @@ import { HomeScreen } from '../screens/home/HomeScreen';
 import { HistoryDetailScreen } from '../screens/home/HistoryDetailScreen';
 import { CameraScanScreen } from '../screens/scan/CameraScanScreen';
 import { ScanResultScreen } from '../screens/scan/ScanResultScreen';
+import { BookingScreen } from '../screens/consultation/BookingScreen';
+import { MyAppointmentsScreen } from '../screens/consultation/MyAppointmentsScreen';
 import { DoctorListScreen } from '../screens/consultation/DoctorListScreen';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
+import { EditProfileScreen } from '../screens/profile/EditProfileScreen';
+import { NotificationsScreen } from '../screens/profile/NotificationsScreen';
+import { PrivacySecurityScreen } from '../screens/profile/PrivacySecurityScreen';
+import { AboutScreen } from '../screens/profile/AboutScreen';
+import { HelpScreen } from '../screens/profile/HelpScreen';
 import { Colors, FontSize, Spacing } from '../utils/constants';
 import type {
   ConsultationStackParamList,
@@ -66,6 +73,8 @@ function ConsultationStackNavigator(): React.JSX.Element {
   return (
     <ConsultationStack.Navigator screenOptions={{ headerShown: false }}>
       <ConsultationStack.Screen name="DoctorList" component={DoctorListScreen} />
+      <ConsultationStack.Screen name="Booking" component={BookingScreen} />
+      <ConsultationStack.Screen name="MyAppointments" component={MyAppointmentsScreen} />
       <ConsultationStack.Screen name="ChatRoom" component={ChatRoomScreen} />
     </ConsultationStack.Navigator>
   );
@@ -75,6 +84,11 @@ function ProfileStackNavigator(): React.JSX.Element {
   return (
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="Profile" component={ProfileScreen} />
+      <ProfileStack.Screen name="EditProfile" component={EditProfileScreen} />
+      <ProfileStack.Screen name="Notifications" component={NotificationsScreen} />
+      <ProfileStack.Screen name="PrivacySecurity" component={PrivacySecurityScreen} />
+      <ProfileStack.Screen name="Help" component={HelpScreen} />
+      <ProfileStack.Screen name="About" component={AboutScreen} />
     </ProfileStack.Navigator>
   );
 }

@@ -5,24 +5,8 @@
  */
 
 import api from './api';
+import { buildImageFormData } from '../utils/imageFormData';
 import type { DetectionHistoryItem, DetectionResult } from '../types/detection';
-
-/**
- * Bangun FormData untuk upload foto.
- * React Native menerima objek { uri, name, type } sebagai bagian file.
- */
-function buildImageFormData(imageUri: string): FormData {
-  const filename = imageUri.split('/').pop() ?? 'photo.jpg';
-  const match = /\.(\w+)$/.exec(filename);
-  const type = match ? `image/${match[1].toLowerCase()}` : 'image/jpeg';
-
-  const formData = new FormData();
-  formData.append(
-    'image',
-    { uri: imageUri, name: filename, type } as unknown as Blob,
-  );
-  return formData;
-}
 
 export const detectionService = {
   /** POST /detection (multipart) -> hasil diagnosa AI */
@@ -44,6 +28,11 @@ export const detectionService = {
   async getDetectionById(detectionId: string): Promise<DetectionResult> {
     const { data } = await api.get<DetectionResult>(`/detection/${detectionId}`);
     return data;
+  },
+
+  /** DELETE /detection -> hapus seluruh riwayat scan milik user */
+  async deleteAll(): Promise<void> {
+    await api.delete('/detection');
   },
 
   /** DELETE /detection/:id -> hapus item riwayat */

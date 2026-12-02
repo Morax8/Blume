@@ -70,9 +70,25 @@ export const socketService = {
     socket?.emit('leaveRoom', { roomId });
   },
 
-  /** Kirim pesan teks ke room. */
-  sendMessage(payload: { roomId: string; content: string }): void {
-    socket?.emit('sendMessage', payload);
+  /**
+   * Kirim pesan teks ke room dan tunggu ack server ({ok} / {ok:false, error}).
+   * Tanpa koneksi -> {ok:false, error:'offline'}; tanpa ack 8 dtk -> 'timeout'.
+   */
+  sendMessage(payload: {
+    roomId: string;
+    content: string;
+  }): Promise<{ ok: boolean; error?: string }> {
+    return new Promise((resolve) => {
+      if (!socket || !socket.connected) {
+        resolve({ ok: false, error: 'offline' });
+        return;
+      }
+      socket
+        .timeout(8000)
+        .emit('sendMessage', payload, (err: Error | null, res?: { ok: boolean; error?: string }) => {
+          resolve(err || !res ? { ok: false, error: 'timeout' } : res);
+        });
+    });
   },
 
   /** Pasang listener pesan masuk. Panggil offMessage() saat unmount. */
@@ -91,6 +107,16 @@ export const socketService = {
    */
   onConnectError(handler: (error: Error) => void): void {
     socket?.on('connect_error', handler);
+  },
+
+  /** Pasang listener (re)connect, mis. untuk memuat ulang riwayat. */
+  onConnect(handler: () => void): void {
+    socket?.on('connect', handler);
+  },
+
+  /** Lepas listener connect. */
+  offConnect(): void {
+    socket?.off('connect');
   },
 
   /** Lepas listener kegagalan koneksi. */

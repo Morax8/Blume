@@ -4,10 +4,11 @@ Dependency FastAPI: ambil user yang sedang login dari header Authorization.
 @format
 """
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .database import get_db
 from .models import User
 from .security import decode_access_token
@@ -43,3 +44,10 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
+
+
+def public_base_url(request: Request) -> str:
+    """Base URL publik untuk menyusun URL file di /uploads."""
+    if settings.PUBLIC_BASE_URL:
+        return settings.PUBLIC_BASE_URL
+    return str(request.base_url).rstrip("/")

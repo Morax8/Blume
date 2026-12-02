@@ -7,16 +7,26 @@ di aplikasi React Native).
 @format
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import logging
+import re
+from io import BytesIO
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import schemas
+from ..config import settings
 from ..database import get_db
-from ..deps import get_current_user
-from ..models import User
+from ..deps import get_current_user, public_base_url
+from ..models import ChatRoom, Detection, User
 from ..schemas import (
     AuthResponse,
+    ChangePasswordPayload,
+    DeleteAccountPayload,
     LoginPayload,
     RegisterPayload,
     UpdateProfilePayload,
@@ -24,7 +34,13 @@ from ..schemas import (
 )
 from ..security import create_access_token, hash_password, verify_password
 
+logger = logging.getLogger("blume.auth")
+
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+# Ekstensi gambar yang diterima; di luar daftar ini dipaksa jadi .jpg
+ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+AVATAR_SUBDIR = "avatars"
 
 
 def to_user_out(user: User) -> UserOut:
@@ -85,9 +101,121 @@ def update_profile(
         current_user.name = payload.name
     if payload.phone is not None:
         current_user.phone = payload.phone
-    if payload.avatarUrl is not None:
-        current_user.avatar_url = payload.avatarUrl
+    # avatarUrl sengaja diabaikan: avatar hanya diubah lewat POST /auth/avatar,
+    # supaya URL yang dikontrol user tidak menentukan file mana yang dihapus server.
 
     db.commit()
     db.refresh(current_user)
     return to_user_out(current_user)
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordPayload,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Ganti password: wajib password lama yang benar, baru harus berbeda."""
+    if not verify_password(payload.currentPassword, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Password lama salah")
+    if payload.newPassword == payload.currentPassword:
+        raise HTTPException(
+            status_code=400,
+            detail="Password baru harus berbeda dari password lama",
+        )
+    current_user.password_hash = hash_password(payload.newPassword)
+    db.commit()
+    return {"success": True}
+
+
+# Nama file avatar yang dibuat server: uuid4 hex + ekstensi yang diizinkan.
+_AVATAR_NAME = re.compile(r"[0-9a-f]{32}\.(?:jpg|jpeg|png|webp|bmp)")
+
+
+def _avatar_filename(url: str | None) -> str | None:
+    """Nama file avatar buatan server dari URL /uploads/avatars/, selain itu None."""
+    if url and f"/uploads/{AVATAR_SUBDIR}/" in url:
+        name = Path(url).name
+        if _AVATAR_NAME.fullmatch(name):
+            return name
+    return None
+
+
+@router.post("/avatar", response_model=UserOut)
+def upload_avatar(
+    request: Request,
+    image: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Upload foto profil; avatar lama (jika file lokal) dihapus setelah yang baru tersimpan."""
+    if not (image.content_type or "").startswith("image/"):
+        raise HTTPException(status_code=400, detail="File harus berupa gambar")
+    data = image.file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="File harus berupa gambar")
+    if len(data) > settings.MAX_UPLOAD_MB * 1024 * 1024:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Ukuran gambar maksimal {settings.MAX_UPLOAD_MB} MB",
+        )
+    try:
+        Image.open(BytesIO(data)).verify()
+    except Exception as exc:  # noqa: BLE001 — isi bukan gambar valid
+        raise HTTPException(status_code=400, detail="File harus berupa gambar") from exc
+
+    ext = Path(image.filename or "").suffix.lower()
+    if ext not in ALLOWED_EXT:
+        ext = ".jpg"
+    folder = Path(settings.UPLOAD_DIR) / AVATAR_SUBDIR
+    folder.mkdir(parents=True, exist_ok=True)
+    filename = f"{uuid4().hex}{ext}"
+    (folder / filename).write_bytes(data)
+
+    old_name = _avatar_filename(current_user.avatar_url)
+    current_user.avatar_url = f"{public_base_url(request)}/uploads/{AVATAR_SUBDIR}/{filename}"
+    db.commit()
+    db.refresh(current_user)
+
+    if old_name:
+        try:
+            (folder / old_name).unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Gagal menghapus avatar lama %s", old_name)
+
+    return to_user_out(current_user)
+
+
+@router.delete("/account")
+def delete_account(
+    payload: DeleteAccountPayload,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Hapus akun permanen: scan + file gambar, avatar, chat room + pesan, lalu user."""
+    if not verify_password(payload.password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Password salah")
+
+    scan_files = [
+        Path(d.image_path).name
+        for d in db.scalars(select(Detection).where(Detection.user_id == current_user.id)).all()
+    ]
+    avatar_file = _avatar_filename(current_user.avatar_url)
+
+    # ChatRoom/Message tidak punya cascade ORM dari User dan SQLite tidak
+    # menegakkan FK secara default, jadi hapus room (cascade ORM ke pesan) eksplisit.
+    for room in db.scalars(select(ChatRoom).where(ChatRoom.user_id == current_user.id)).all():
+        db.delete(room)
+    db.delete(current_user)  # cascade ORM ke detections
+    db.commit()
+
+    upload_dir = Path(settings.UPLOAD_DIR)
+    targets = [upload_dir / n for n in scan_files]
+    if avatar_file:
+        targets.append(upload_dir / AVATAR_SUBDIR / avatar_file)
+    for path in targets:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Gagal menghapus file %s", path.name)
+    return {"success": True}

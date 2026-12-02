@@ -24,7 +24,8 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .database import Base, SessionLocal, engine
 from .ml.inference import predictor
-from .routers import auth, chat, detection, doctors
+from .models import Appointment
+from .routers import appointments, auth, chat, detection, doctors
 from .schemas import HealthOut
 from .seed import seed
 from .sockets import sio
@@ -37,6 +38,9 @@ logger = logging.getLogger("blume")
 async def lifespan(_: FastAPI):
     """Startup: buat tabel, isi seed data, dan (opsional) muat model ML."""
     Base.metadata.create_all(bind=engine)
+    # create_all tidak menambah indeks ke tabel yang sudah ada: buat bila belum ada.
+    for index in Appointment.__table__.indexes:
+        index.create(bind=engine, checkfirst=True)
     with SessionLocal() as db:
         seed(db)
     if settings.WARM_MODEL:
@@ -61,6 +65,7 @@ fastapi_app.include_router(auth.router)
 fastapi_app.include_router(doctors.router)
 fastapi_app.include_router(detection.router)
 fastapi_app.include_router(chat.router)
+fastapi_app.include_router(appointments.router)
 
 # File gambar hasil upload disajikan statis di /uploads
 fastapi_app.mount("/uploads", StaticFiles(directory=str(settings.UPLOAD_DIR)), name="uploads")

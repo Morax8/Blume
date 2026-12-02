@@ -49,11 +49,18 @@ export type ScanStackParamList = {
 
 export type ConsultationStackParamList = {
   DoctorList: undefined;
-  ChatRoom: { doctorId: string; doctorName?: string };
+  Booking: { doctorId: string; doctorName: string };
+  MyAppointments: undefined;
+  ChatRoom: { doctorId: string; doctorName?: string; appointmentId: string };
 };
 
 export type ProfileStackParamList = {
   Profile: undefined;
+  EditProfile: undefined;
+  Notifications: undefined;
+  PrivacySecurity: undefined;
+  Help: undefined;
+  About: undefined;
 };
 
 /**
