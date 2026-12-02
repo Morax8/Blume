@@ -24,7 +24,10 @@ import socketio  # noqa: E402
 import uvicorn  # noqa: E402
 from PIL import Image  # noqa: E402
 
+from app import booking  # noqa: E402
+from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Appointment  # noqa: E402
 
 PORT = 3099
 BASE = f"http://127.0.0.1:{PORT}"
@@ -391,6 +394,94 @@ def main() -> int:
         cek("dokter palsu -> 404", r.status_code == 404, str(r.status_code))
         r = c.get(f"/api/doctors/{dokter_id}/slots", params={"date": besok})
         cek("tanpa token -> 401", r.status_code == 401, str(r.status_code))
+
+        # ── booking ──
+        print("\n[23] /api/appointments (buat, daftar, batal)")
+        jam_asli = booking.now_utc
+        booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)  # Kamis 10:00 WIB
+        ap = "/api/appointments"
+        slot_a = "2026-12-11T02:00:00Z"  # Jumat 09:00 WIB
+        user_ids: list[str] = []
+        try:
+            HU1, uid1, _ = user_baru("Booking Satu")
+            HU2, uid2, _ = user_baru("Booking Dua")
+            user_ids += [uid1, uid2]
+
+            r = c.post(ap, headers=HU1, json={"doctorId": dokter_id, "startsAt": slot_a, "note": "jerawat"})
+            cek("booking sah -> 201", r.status_code == 201, str(r.status_code))
+            b1 = r.json() if r.status_code == 201 else {}
+            cek("phase upcoming", b1.get("phase") == "upcoming", str(b1.get("phase")))
+            cek("endsAt +30 menit", b1.get("endsAt") == "2026-12-11T02:30:00Z", str(b1.get("endsAt")))
+            cek("membawa data dokter", (b1.get("doctor") or {}).get("id") == dokter_id)
+
+            r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": slot_a})
+            cek("slot sama user lain -> 409", r.status_code == 409, str(r.status_code))
+            cek("detail 'Slot sudah dipesan'", r.json().get("detail") == "Slot sudah dipesan")
+
+            salah = {
+                "masa lalu": "2026-12-10T02:00:00Z",
+                "menit 15": "2026-12-11T02:15:00Z",
+                "jam 08:30 WIB": "2026-12-11T01:30:00Z",
+                "jam 17:00 WIB": "2026-12-11T10:00:00Z",
+                "hari ke-8": "2026-12-17T02:00:00Z",
+            }
+            for nama, nilai in salah.items():
+                r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": nilai})
+                cek(f"{nama} -> 400", r.status_code == 400, str(r.status_code))
+            cek("tidak ada booking tersimpan dari yang ditolak", c.get(ap, headers=HU2).json() == [])
+            r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": "2026-12-16T02:00:00Z"})
+            cek("hari ke-7 (batas) -> 201", r.status_code == 201, str(r.status_code))
+            r = c.post(
+                ap,
+                headers=HU2,
+                json={"doctorId": dokter_id, "startsAt": "2026-12-12T02:00:00Z", "note": "x" * 501},
+            )
+            cek("catatan 501 karakter -> 422", r.status_code == 422, str(r.status_code))
+            r = c.post(ap, headers=HU2, json={"doctorId": "tidak-ada", "startsAt": "2026-12-12T02:00:00Z"})
+            cek("dokter palsu -> 404", r.status_code == 404, str(r.status_code))
+            cek("tanpa token -> 401", c.get(ap).status_code == 401)
+
+            cek("list user1 hanya miliknya", [x["id"] for x in c.get(ap, headers=HU1).json()] == [b1.get("id")])
+            r = c.get(f"{ap}/{b1.get('id')}", headers=HU1)
+            cek("detail milik sendiri 200", r.status_code == 200, str(r.status_code))
+            r = c.get(f"{ap}/{b1.get('id')}", headers=HU2)
+            cek("detail milik orang lain -> 404", r.status_code == 404, str(r.status_code))
+            r = c.delete(f"{ap}/{b1.get('id')}", headers=HU2)
+            cek("batalkan milik orang lain -> 404", r.status_code == 404, str(r.status_code))
+
+            r = c.delete(f"{ap}/{b1.get('id')}", headers=HU1)
+            cek("batalkan sendiri -> 200", r.status_code == 200, str(r.status_code))
+            r = c.get(f"{ap}/{b1.get('id')}", headers=HU1)
+            cek("phase cancelled", r.json().get("phase") == "cancelled", str(r.json().get("phase")))
+            sl = c.get(f"/api/doctors/{dokter_id}/slots", headers=HU1, params={"date": "2026-12-11"}).json()
+            cek("slot kembali tersedia", sl[0]["available"] is True, str(sl[:1]))
+            r = c.post(ap, headers=HU2, json={"doctorId": dokter_id, "startsAt": slot_a})
+            cek("slot dibatalkan bisa dipesan user lain", r.status_code == 201, str(r.status_code))
+            b2 = r.json() if r.status_code == 201 else {}
+            sl = c.get(f"/api/doctors/{dokter_id}/slots", headers=HU1, params={"date": "2026-12-11"}).json()
+            cek("slot terisi tidak tersedia", sl[0]["available"] is False, str(sl[:1]))
+
+            booking.now_utc = lambda: datetime(2026, 12, 11, 2, 5, 0)  # sesi sudah mulai
+            r = c.delete(f"{ap}/{b2.get('id')}", headers=HU2)
+            cek("batal setelah mulai -> 400", r.status_code == 400, str(r.status_code))
+            r = c.get(f"{ap}/{b2.get('id')}", headers=HU2)
+            cek("phase active", r.json().get("phase") == "active", str(r.json().get("phase")))
+
+            HU3, uid3, email3 = user_baru("Booking Tiga")
+            user_ids.append(uid3)
+            c.post(ap, headers=HU3, json={"doctorId": dokter_id, "startsAt": "2026-12-14T02:00:00Z"})
+            r = c.request("DELETE", "/api/auth/account", headers=HU3, json={"password": "rahasia123"})
+            cek("hapus akun -> 200", r.status_code == 200, str(r.status_code))
+            with SessionLocal() as db:
+                sisa = db.query(Appointment).filter(Appointment.user_id == uid3).count()
+            cek("booking ikut terhapus bersama akun", sisa == 0, str(sisa))
+        finally:
+            booking.now_utc = jam_asli
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(user_ids)).delete(
+                    synchronize_session=False
+                )
+                db.commit()
 
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
