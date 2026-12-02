@@ -99,3 +99,29 @@ def active_appointment(
             Appointment.starts_at > window_start,
         )
     )
+
+
+def reference_appointment(
+    db: Session, user_id: str, doctor_id: str, now: datetime
+) -> Appointment | None:
+    """Booking acuan untuk satu pasangan pasien-dokter (dipakai label room).
+
+    Urutan: yang sedang berlangsung, lalu yang akan datang paling dekat,
+    lalu yang terakhir selesai. Booking yang dibatalkan diabaikan.
+    """
+    active = active_appointment(db, user_id, doctor_id, now)
+    if active is not None:
+        return active
+    base = select(Appointment).where(
+        Appointment.user_id == user_id,
+        Appointment.doctor_id == doctor_id,
+        Appointment.status == "booked",
+    )
+    upcoming = db.scalar(
+        base.where(Appointment.starts_at > now).order_by(Appointment.starts_at.asc()).limit(1)
+    )
+    if upcoming is not None:
+        return upcoming
+    return db.scalar(
+        base.where(Appointment.starts_at <= now).order_by(Appointment.starts_at.desc()).limit(1)
+    )

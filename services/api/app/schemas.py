@@ -123,6 +123,42 @@ class AppointmentOut(BaseModel):
 
 
 # ─────────────────────────────────────────────────────────────
+# Portal dokter
+# ─────────────────────────────────────────────────────────────
+class PatientBrief(BaseModel):
+    id: str
+    name: str
+    avatarUrl: Optional[str] = None
+
+
+class DoctorAppointmentOut(BaseModel):
+    id: str
+    startsAt: str
+    endsAt: str
+    phase: str
+    status: str
+    note: Optional[str] = None
+    serverNow: str
+    patient: PatientBrief
+    roomId: Optional[str] = None
+    detection: Optional[DetectionBrief] = None
+
+
+class DoctorRoomOut(BaseModel):
+    roomId: str
+    patient: PatientBrief
+    lastMessage: Optional[str] = None
+    lastMessageAt: Optional[str] = None
+    # Booking acuan room (aktif -> akan datang -> terakhir selesai).
+    appointmentId: Optional[str] = None
+    phase: Optional[str] = None
+
+
+class DoctorStatusPayload(BaseModel):
+    isOnline: bool
+
+
+# ─────────────────────────────────────────────────────────────
 # Detection
 # ─────────────────────────────────────────────────────────────
 class DetectionResult(BaseModel):

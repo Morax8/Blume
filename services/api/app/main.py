@@ -25,7 +25,7 @@ from .config import settings
 from .database import Base, SessionLocal, engine
 from .ml.inference import predictor
 from .models import Appointment
-from .routers import appointments, auth, chat, detection, doctors
+from .routers import appointments, auth, chat, detection, doctor_portal, doctors
 from .schemas import HealthOut
 from .migrations import ensure_columns
 from .seed import seed
@@ -68,6 +68,7 @@ fastapi_app.include_router(doctors.router)
 fastapi_app.include_router(detection.router)
 fastapi_app.include_router(chat.router)
 fastapi_app.include_router(appointments.router)
+fastapi_app.include_router(doctor_portal.router)
 
 # File gambar hasil upload disajikan statis di /uploads
 fastapi_app.mount("/uploads", StaticFiles(directory=str(settings.UPLOAD_DIR)), name="uploads")
