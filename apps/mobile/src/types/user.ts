@@ -76,3 +76,28 @@ export interface ChatMessage {
   /** True jika pesan dikirim oleh user yang sedang login. */
   isMine?: boolean;
 }
+
+/** Fase sesi booking, dihitung server. */
+export type AppointmentPhase = 'upcoming' | 'active' | 'finished' | 'cancelled';
+
+/** Satu slot 30 menit pada tanggal tertentu (WIB). */
+export interface Slot {
+  /** ISO UTC. */
+  startsAt: string;
+  available: boolean;
+}
+
+/** Booking konsultasi dengan dokter. */
+export interface Appointment {
+  id: string;
+  doctorId: string;
+  doctor: Doctor;
+  /** ISO UTC. */
+  startsAt: string;
+  endsAt: string;
+  note?: string | null;
+  status: string;
+  phase: AppointmentPhase;
+  /** Jam server saat respons dibuat (ISO UTC). */
+  serverNow: string;
+}
