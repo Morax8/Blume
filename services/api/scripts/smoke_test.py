@@ -724,6 +724,48 @@ def main() -> int:
         cek("dokter ganti password -> 200", r.status_code == 200, str(r.status_code))
         c.post("/api/auth/change-password", headers=HD, json={"currentPassword": "dokter12345", "newPassword": "dokter1234"})
 
+        # ── lampiran scan pada booking ──
+        print("\n[27] booking + lampiran scan")
+        jam_asli27 = booking.now_utc
+        try:
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            HP27, _, _ = user_baru("Pasien Scan")
+            HL27, _, _ = user_baru("Pasien Lain Scan")
+            dok27 = c.get("/api/doctors", headers=HP27).json()[2]["id"]
+
+            def scan_id(h: dict) -> str:
+                rr = c.post("/api/detection", headers=h, files={"image": ("s.jpg", gambar_jpeg(), "image/jpeg")})
+                return rr.json().get("id", "")
+
+            s1, s2, s_lain = scan_id(HP27), scan_id(HP27), scan_id(HL27)
+            apt = "/api/appointments"
+            r = c.post(apt, headers=HP27, json={"doctorId": dok27, "startsAt": "2026-12-11T02:00:00Z", "detectionId": s1})
+            cek("booking + scan 201", r.status_code == 201, str(r.status_code))
+            b1 = r.json()
+            det = b1.get("detection") or {}
+            cek("detection.id cocok", det.get("id") == s1, str(det))
+            cek("detection ringkas terisi", bool(det.get("diseaseName")) and "/uploads/" in (det.get("imageUrl") or ""))
+            r = c.post(apt, headers=HP27, json={"doctorId": dok27, "startsAt": "2026-12-11T02:30:00Z", "detectionId": s_lain})
+            cek("scan milik orang lain -> 404", r.status_code == 404, str(r.status_code))
+            cek("detail 'Deteksi tidak ditemukan'", r.json().get("detail") == "Deteksi tidak ditemukan")
+            r = c.post(apt, headers=HP27, json={"doctorId": dok27, "startsAt": "2026-12-11T02:30:00Z"})
+            cek("tanpa scan -> detection null", r.status_code == 201 and r.json().get("detection") is None)
+            r = c.post(apt, headers=HP27, json={"doctorId": dok27, "startsAt": "2026-12-11T03:00:00Z", "detectionId": s2})
+            b3 = r.json()
+
+            c.delete(f"/api/detection/{s1}", headers=HP27)
+            r = c.get(f"{apt}/{b1.get('id')}", headers=HP27)
+            cek("hapus scan -> lampiran null (200)", r.status_code == 200 and r.json().get("detection") is None, str(r.status_code))
+            c.delete("/api/detection", headers=HP27)
+            r = c.get(f"{apt}/{b3.get('id')}", headers=HP27)
+            cek("hapus semua scan -> lampiran null", r.status_code == 200 and r.json().get("detection") is None)
+            lst = c.get(apt, headers=HP27)
+            cek("list booking tetap 200", lst.status_code == 200, str(lst.status_code))
+        except Exception as exc:  # noqa: BLE001
+            cek("lampiran scan", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli27
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

@@ -92,10 +92,21 @@ class SlotOut(BaseModel):
     available: bool
 
 
+class DetectionBrief(BaseModel):
+    """Ringkasan scan yang dilampirkan ke booking."""
+
+    id: str
+    diseaseName: str
+    confidence: float
+    imageUrl: str
+
+
 class AppointmentCreate(BaseModel):
     doctorId: str
     startsAt: datetime
     note: Optional[str] = Field(default=None, max_length=500)
+    # Scan milik pasien yang dilampirkan (opsional).
+    detectionId: Optional[str] = None
 
 
 class AppointmentOut(BaseModel):
@@ -108,6 +119,7 @@ class AppointmentOut(BaseModel):
     status: str
     phase: str
     serverNow: str
+    detection: Optional[DetectionBrief] = None
 
 
 # ─────────────────────────────────────────────────────────────

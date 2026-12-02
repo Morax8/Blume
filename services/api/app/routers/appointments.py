@@ -9,22 +9,35 @@ Chat dengan dokter hanya bisa dipakai selama sesi booking berlangsung
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import booking, schemas
 from ..database import get_db
-from ..deps import get_current_patient
-from ..models import Appointment, Doctor, User
-from ..schemas import AppointmentCreate, AppointmentOut
+from ..deps import get_current_patient, public_base_url
+from ..models import Appointment, Detection, Doctor, User
+from ..schemas import AppointmentCreate, AppointmentOut, DetectionBrief
+from .detection import _get_owned as get_owned_detection
 from .doctors import to_doctor_out
 
 router = APIRouter(prefix="/api/appointments", tags=["appointments"])
 
 
-def to_appointment_out(appt: Appointment, now: datetime) -> AppointmentOut:
+def to_detection_brief(row: Detection | None, base_url: str) -> DetectionBrief | None:
+    """Ringkasan scan terlampir, atau None bila tidak ada."""
+    if row is None:
+        return None
+    return DetectionBrief(
+        id=row.id,
+        diseaseName=row.disease_name,
+        confidence=row.confidence,
+        imageUrl=f"{base_url}/uploads/{row.image_path}",
+    )
+
+
+def to_appointment_out(appt: Appointment, now: datetime, base_url: str) -> AppointmentOut:
     """Konversi ORM Appointment -> skema response camelCase (fase dihitung dari `now`)."""
     return AppointmentOut(
         id=appt.id,
@@ -36,6 +49,7 @@ def to_appointment_out(appt: Appointment, now: datetime) -> AppointmentOut:
         status=appt.status,
         phase=booking.phase_of(appt.starts_at, appt.status, now),
         serverNow=schemas.iso(now),
+        detection=to_detection_brief(appt.detection, base_url),
     )
 
 
@@ -49,12 +63,15 @@ def _own_appointment(db: Session, appointment_id: str, user: User) -> Appointmen
 @router.post("", response_model=AppointmentOut, status_code=201)
 def create_appointment(
     payload: AppointmentCreate,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_patient),
 ):
     """Pesan satu slot 30 menit dengan dokter."""
     if db.get(Doctor, payload.doctorId) is None:
         raise HTTPException(status_code=404, detail="Dokter tidak ditemukan")
+    if payload.detectionId:
+        get_owned_detection(payload.detectionId, current_user, db)
 
     starts_at = payload.startsAt
     if starts_at.tzinfo is not None:
@@ -80,6 +97,7 @@ def create_appointment(
         doctor_id=payload.doctorId,
         starts_at=starts_at,
         note=(payload.note or "").strip() or None,
+        detection_id=payload.detectionId or None,
     )
     db.add(appt)
     try:
@@ -89,11 +107,12 @@ def create_appointment(
         db.rollback()
         raise HTTPException(status_code=409, detail="Slot sudah dipesan")
     db.refresh(appt)
-    return to_appointment_out(appt, now)
+    return to_appointment_out(appt, now, public_base_url(request))
 
 
 @router.get("", response_model=list[AppointmentOut])
 def list_appointments(
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_patient),
 ):
@@ -104,18 +123,22 @@ def list_appointments(
         .where(Appointment.user_id == current_user.id)
         .order_by(Appointment.starts_at.asc())
     ).all()
-    return [to_appointment_out(a, now) for a in rows]
+    base = public_base_url(request)
+    return [to_appointment_out(a, now, base) for a in rows]
 
 
 @router.get("/{appointment_id}", response_model=AppointmentOut)
 def get_appointment(
     appointment_id: str,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_patient),
 ):
     """Satu booking milik user."""
     return to_appointment_out(
-        _own_appointment(db, appointment_id, current_user), booking.now_utc()
+        _own_appointment(db, appointment_id, current_user),
+        booking.now_utc(),
+        public_base_url(request),
     )
 
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import schemas
@@ -23,7 +23,7 @@ from ..config import settings
 from ..database import get_db
 from ..deps import get_current_patient, public_base_url
 from ..ml.inference import predictor
-from ..models import Detection, User
+from ..models import Appointment, Detection, User
 from ..schemas import DetectionHistoryItem, DetectionResult
 
 logger = logging.getLogger("blume.detection")
@@ -146,6 +146,16 @@ def create_detection(
     return to_detection_result(row, public_base_url(request))
 
 
+def _detach_from_appointments(db: Session, detection_ids: list[str]) -> None:
+    """Kosongkan lampiran booking yang menunjuk scan yang akan dihapus."""
+    if detection_ids:
+        db.execute(
+            update(Appointment)
+            .where(Appointment.detection_id.in_(detection_ids))
+            .values(detection_id=None)
+        )
+
+
 def _unlink_images(names: list[str]) -> None:
     """Hapus file gambar dari UPLOAD_DIR; kegagalan hanya di-log (DB sudah bersih)."""
     for name in names:
@@ -163,6 +173,7 @@ def delete_all_detections(
     """Hapus semua hasil deteksi milik user + file gambarnya."""
     rows = db.scalars(select(Detection).where(Detection.user_id == current_user.id)).all()
     names = [Path(r.image_path).name for r in rows]
+    _detach_from_appointments(db, [r.id for r in rows])
     for r in rows:
         db.delete(r)
     db.commit()
@@ -209,6 +220,7 @@ def delete_detection(
 
     # Ambil nama file SEBELUM delete (atribut ORM expired setelah commit)
     image_path = Path(row.image_path).name
+    _detach_from_appointments(db, [row.id])
     db.delete(row)
     db.commit()
 
