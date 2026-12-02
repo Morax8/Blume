@@ -19,7 +19,8 @@ import { BorderRadius, Colors, Spacing } from '../../utils/constants';
 
 interface SubScreenProps {
   title: string;
-  onBack: () => void;
+  /** Tanpa onBack (mis. layar root tab) tombol back tidak ditampilkan. */
+  onBack?: () => void;
   children: React.ReactNode;
 }
 
@@ -30,7 +31,7 @@ export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children })
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header title={title} showBack onBack={onBack} variant="hero" />
+      <Header title={title} showBack={onBack !== undefined} onBack={onBack} variant="hero" />
       <View style={styles.sheet}>
         <ScrollView
           keyboardShouldPersistTaps="handled"

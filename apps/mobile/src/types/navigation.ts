@@ -51,8 +51,6 @@ export type ScanStackParamList = {
 export type ConsultationStackParamList = {
   DoctorList: undefined;
   Booking: { doctorId: string; doctorName: string };
-  MyAppointments: undefined;
-  ChatRoom: { doctorId: string; doctorName?: string; appointmentId: string };
 };
 
 /** Tab Jadwal: daftar booking dan ruang chat sesi. */

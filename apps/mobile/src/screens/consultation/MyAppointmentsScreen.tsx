@@ -7,8 +7,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
@@ -18,10 +19,13 @@ import { pesanError } from '../../utils/apiError';
 import { currentPhase } from '../../utils/appointment';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatWibDate, formatWibTime } from '../../utils/wib';
-import type { ConsultationStackParamList } from '../../types/navigation';
+import type { MainTabParamList, ScheduleStackParamList } from '../../types/navigation';
 import type { Appointment, AppointmentPhase } from '../../types/user';
 
-type Props = NativeStackScreenProps<ConsultationStackParamList, 'MyAppointments'>;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<ScheduleStackParamList, 'MyAppointments'>,
+  BottomTabScreenProps<MainTabParamList>
+>;
 
 const PHASE_LABEL: Record<AppointmentPhase, string> = {
   upcoming: 'Akan datang',
@@ -98,7 +102,7 @@ export const MyAppointmentsScreen: React.FC<Props> = ({ navigation }) => {
     });
 
   return (
-    <SubScreen title="Jadwal Saya" onBack={() => navigation.goBack()}>
+    <SubScreen title="Jadwal Saya">
       {loading ? <LoadingSpinner /> : null}
       {!loading && error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -108,7 +112,7 @@ export const MyAppointmentsScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.emptyText}>
             Belum ada jadwal. Booking dokter dari daftar dokter.
           </Text>
-          <Button title="Lihat Dokter" onPress={() => navigation.navigate('DoctorList')} />
+          <Button title="Lihat Dokter" onPress={() => navigation.navigate('ConsultationTab', { screen: 'DoctorList' })} />
         </View>
       ) : null}
 

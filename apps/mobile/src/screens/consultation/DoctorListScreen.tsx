@@ -16,15 +16,20 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { DoctorCard } from '../../components/cards/DoctorCard';
 import { doctorService } from '../../services/doctorService';
 import { pesanError } from '../../utils/apiError';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import type { Doctor } from '../../types/user';
-import type { ConsultationStackParamList } from '../../types/navigation';
+import type { ConsultationStackParamList, MainTabParamList } from '../../types/navigation';
 
-type Props = NativeStackScreenProps<ConsultationStackParamList, 'DoctorList'>;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<ConsultationStackParamList, 'DoctorList'>,
+  BottomTabScreenProps<MainTabParamList>
+>;
 
 export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -87,7 +92,7 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
       {/* Sheet putih: search + daftar dokter */}
       <View style={styles.sheet}>
         <Pressable
-          onPress={() => navigation.navigate('MyAppointments')}
+          onPress={() => navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })}
           hitSlop={8}
           style={styles.scheduleLink}>
           <Ionicons name="calendar-outline" size={16} color={Colors.textLink} />

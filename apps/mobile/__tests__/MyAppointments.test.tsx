@@ -101,7 +101,12 @@ describe('MyAppointmentsScreen', () => {
     const { renderer, navigate } = await renderScreen();
     expect(screenText(renderer)).toContain('Belum ada jadwal');
     await press(renderer, 'Lihat Dokter');
-    expect(navigate).toHaveBeenCalledWith('DoctorList');
+    expect(navigate).toHaveBeenCalledWith('ConsultationTab', { screen: 'DoctorList' });
+  });
+
+  test('jadi root tab Jadwal: tanpa tombol back', async () => {
+    const { renderer } = await renderScreen();
+    expect(renderer.root.findAll((n) => n.props.name === 'chevron-back')).toHaveLength(0);
   });
 
   test('gagal memuat: pesan error tampil', async () => {

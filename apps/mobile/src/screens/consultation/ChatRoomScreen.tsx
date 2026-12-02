@@ -38,9 +38,9 @@ import { currentPhase } from '../../utils/appointment';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatWibTime } from '../../utils/wib';
 import type { Appointment, ChatMessage } from '../../types/user';
-import type { ConsultationStackParamList } from '../../types/navigation';
+import type { ScheduleStackParamList } from '../../types/navigation';
 
-type Props = NativeStackScreenProps<ConsultationStackParamList, 'ChatRoom'>;
+type Props = NativeStackScreenProps<ScheduleStackParamList, 'ChatRoom'>;
 
 const PHASE_TICK_MS = 15 * 1000;
 

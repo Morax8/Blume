@@ -8,6 +8,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
@@ -18,10 +20,13 @@ import { pesanError } from '../../utils/apiError';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatRupiah } from '../../utils/formatters';
 import { formatWibDate, formatWibTime, nextSevenDays } from '../../utils/wib';
-import type { ConsultationStackParamList } from '../../types/navigation';
+import type { ConsultationStackParamList, MainTabParamList } from '../../types/navigation';
 import type { Slot } from '../../types/user';
 
-type Props = NativeStackScreenProps<ConsultationStackParamList, 'Booking'>;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<ConsultationStackParamList, 'Booking'>,
+  BottomTabScreenProps<MainTabParamList>
+>;
 
 const NOTE_MAX = 500;
 
@@ -106,7 +111,9 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
         startsAt: selected.startsAt,
         note: note.trim() || undefined,
       });
-      navigation.navigate('MyAppointments');
+      // Kembalikan tab Konsultasi ke daftar dokter, lalu buka tab Jadwal.
+      navigation.popToTop();
+      navigation.navigate('ScheduleTab', { screen: 'MyAppointments' });
     } catch (err) {
       setSubmitError(pesanError(err));
       // Slot bisa saja baru diambil orang lain: kosongkan pilihan dan muat ulang.

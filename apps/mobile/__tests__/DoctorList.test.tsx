@@ -58,7 +58,7 @@ describe('DoctorListScreen', () => {
   test('"Jadwal Saya" membuka daftar booking', async () => {
     const { renderer, navigate } = await renderList();
     await press(renderer, 'Jadwal Saya');
-    expect(navigate).toHaveBeenCalledWith('MyAppointments');
+    expect(navigate).toHaveBeenCalledWith('ScheduleTab', { screen: 'MyAppointments' });
   });
 
   test('dokter tanpa harga/rating tidak menampilkan Rp atau undefined', async () => {

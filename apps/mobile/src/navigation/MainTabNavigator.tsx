@@ -33,6 +33,7 @@ import type {
   MainTabRouteName,
   ProfileStackParamList,
   ScanStackParamList,
+  ScheduleStackParamList,
 } from '../types/navigation';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -40,6 +41,7 @@ const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const ScanStack = createNativeStackNavigator<ScanStackParamList>();
 const ConsultationStack = createNativeStackNavigator<ConsultationStackParamList>();
 const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
+const ScheduleStack = createNativeStackNavigator<ScheduleStackParamList>();
 
 const TAB_ICONS: Record<
   MainTabRouteName,
@@ -75,9 +77,16 @@ function ConsultationStackNavigator(): React.JSX.Element {
     <ConsultationStack.Navigator screenOptions={{ headerShown: false }}>
       <ConsultationStack.Screen name="DoctorList" component={DoctorListScreen} />
       <ConsultationStack.Screen name="Booking" component={BookingScreen} />
-      <ConsultationStack.Screen name="MyAppointments" component={MyAppointmentsScreen} />
-      <ConsultationStack.Screen name="ChatRoom" component={ChatRoomScreen} />
     </ConsultationStack.Navigator>
+  );
+}
+
+function ScheduleStackNavigator(): React.JSX.Element {
+  return (
+    <ScheduleStack.Navigator screenOptions={{ headerShown: false }}>
+      <ScheduleStack.Screen name="MyAppointments" component={MyAppointmentsScreen} />
+      <ScheduleStack.Screen name="ChatRoom" component={ChatRoomScreen} />
+    </ScheduleStack.Navigator>
   );
 }
 
@@ -126,6 +135,11 @@ export const MainTabNavigator: React.FC = () => (
       name="ConsultationTab"
       component={ConsultationStackNavigator}
       options={{ title: 'Konsultasi' }}
+    />
+    <Tab.Screen
+      name="ScheduleTab"
+      component={ScheduleStackNavigator}
+      options={{ title: 'Jadwal' }}
     />
     <Tab.Screen
       name="ProfileTab"

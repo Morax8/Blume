@@ -29,12 +29,13 @@ const SLOTS = [
 
 async function renderBooking() {
   const navigate = jest.fn();
+  const popToTop = jest.fn();
   const props = {
-    navigation: { navigate, goBack: jest.fn() },
+    navigation: { navigate, popToTop, goBack: jest.fn() },
     route: { params: { doctorId: 'dr1', doctorName: 'dr. Sarah' } },
   } as unknown as React.ComponentProps<typeof BookingScreen>;
   const renderer = await render(<BookingScreen {...props} />);
-  return { renderer, navigate };
+  return { renderer, navigate, popToTop };
 }
 
 function conflict(): AxiosError {
@@ -77,7 +78,7 @@ describe('BookingScreen', () => {
 
   test('konfirmasi membuat booking dengan catatan lalu membuka Jadwal Saya', async () => {
     create.mockResolvedValue({ id: 'a1' });
-    const { renderer, navigate } = await renderBooking();
+    const { renderer, navigate, popToTop } = await renderBooking();
     await press(renderer, '10:00');
     await changeText(renderer, 'booking-note', 'jerawat di dahi');
     await press(renderer, 'Konfirmasi Booking');
@@ -86,7 +87,8 @@ describe('BookingScreen', () => {
       startsAt: '2030-01-01T03:00:00Z',
       note: 'jerawat di dahi',
     });
-    expect(navigate).toHaveBeenCalledWith('MyAppointments');
+    expect(popToTop).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('ScheduleTab', { screen: 'MyAppointments' });
   });
 
   test('[RF 1] slot sudah dipesan (409): pesan tampil, slot dimuat ulang, pilihan dikosongkan', async () => {
