@@ -15,6 +15,7 @@ import { HomeScreen } from '../screens/home/HomeScreen';
 import { HistoryDetailScreen } from '../screens/home/HistoryDetailScreen';
 import { CameraScanScreen } from '../screens/scan/CameraScanScreen';
 import { ScanResultScreen } from '../screens/scan/ScanResultScreen';
+import { BookingScreen } from '../screens/consultation/BookingScreen';
 import { DoctorListScreen } from '../screens/consultation/DoctorListScreen';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
@@ -71,6 +72,7 @@ function ConsultationStackNavigator(): React.JSX.Element {
   return (
     <ConsultationStack.Navigator screenOptions={{ headerShown: false }}>
       <ConsultationStack.Screen name="DoctorList" component={DoctorListScreen} />
+      <ConsultationStack.Screen name="Booking" component={BookingScreen} />
       <ConsultationStack.Screen name="ChatRoom" component={ChatRoomScreen} />
     </ConsultationStack.Navigator>
   );
