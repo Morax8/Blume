@@ -72,9 +72,9 @@ export const HistoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     };
   }, [detectionId]);
 
-  // Konsultasi sekarang lewat booking: buka daftar dokter agar user memilih.
+  // Konsultasi lewat booking: buka daftar dokter, scan ini ikut terlampir.
   const handleConsult = (): void => {
-    navigation.navigate('ConsultationTab', { screen: 'DoctorList' });
+    navigation.navigate('ConsultationTab', { screen: 'DoctorList', params: { detectionId } });
   };
 
   // Shell design system: layar hijau + judul/back + sheet putih.

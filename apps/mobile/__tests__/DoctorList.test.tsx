@@ -24,9 +24,9 @@ const sarah: Doctor = {
 };
 const budi: Doctor = { id: 'dr2', name: 'dr. Budi', specialization: 'Umum' };
 
-async function renderList() {
+async function renderList(params?: Record<string, unknown>) {
   const navigate = jest.fn();
-  const props = { navigation: { navigate }, route: {} } as unknown as React.ComponentProps<
+  const props = { navigation: { navigate }, route: { params } } as unknown as React.ComponentProps<
     typeof DoctorListScreen
   >;
   const renderer = await render(<DoctorListScreen {...props} />);
@@ -52,6 +52,16 @@ describe('DoctorListScreen', () => {
     expect(navigate).toHaveBeenCalledWith('Booking', {
       doctorId: 'dr1',
       doctorName: 'dr. Sarah Jensen, Sp.KK',
+    });
+  });
+
+  test('scan yang dibawa dari detail riwayat diteruskan ke Booking', async () => {
+    const { renderer, navigate } = await renderList({ detectionId: 'd1' });
+    await press(renderer, 'Booking');
+    expect(navigate).toHaveBeenCalledWith('Booking', {
+      doctorId: 'dr1',
+      doctorName: 'dr. Sarah Jensen, Sp.KK',
+      detectionId: 'd1',
     });
   });
 

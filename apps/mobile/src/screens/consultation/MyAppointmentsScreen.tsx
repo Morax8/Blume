@@ -12,6 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { AttachedScan } from '../../components/consultation/AttachedScan';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { SubScreen } from '../../components/common/SubScreen';
 import { appointmentService } from '../../services/appointmentService';
@@ -137,6 +138,7 @@ export const MyAppointmentsScreen: React.FC<Props> = ({ navigation }) => {
                   {`${formatWibTime(item.startsAt)}-${formatWibTime(item.endsAt)} WIB`}
                 </Text>
                 {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
+                {item.detection ? <AttachedScan scan={item.detection} /> : null}
 
                 {phase === 'active' ? (
                   <Button title="Masuk Chat" onPress={() => openChat(item)} />

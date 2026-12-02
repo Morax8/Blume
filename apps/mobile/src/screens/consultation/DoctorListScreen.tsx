@@ -31,7 +31,7 @@ type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList>
 >;
 
-export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
+export const DoctorListScreen: React.FC<Props> = ({ navigation, route }) => {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,6 +77,7 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
         navigation.navigate('Booking', {
           doctorId: doctor.id,
           doctorName: doctor.name,
+          ...(route.params?.detectionId ? { detectionId: route.params.detectionId } : {}),
         })
       }
     />

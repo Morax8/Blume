@@ -49,8 +49,9 @@ export type ScanStackParamList = {
 };
 
 export type ConsultationStackParamList = {
-  DoctorList: undefined;
-  Booking: { doctorId: string; doctorName: string };
+  /** detectionId: scan yang dibawa dari detail riwayat, diteruskan ke Booking. */
+  DoctorList: { detectionId?: string } | undefined;
+  Booking: { doctorId: string; doctorName: string; detectionId?: string };
 };
 
 /** Tab Jadwal: daftar booking dan ruang chat sesi. */

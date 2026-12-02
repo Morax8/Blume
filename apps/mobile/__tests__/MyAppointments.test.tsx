@@ -55,6 +55,23 @@ beforeEach(() => {
 });
 
 describe('MyAppointmentsScreen', () => {
+  test('booking dengan scan terlampir menampilkan nama penyakit dan persen', async () => {
+    list.mockResolvedValue([
+      appt('a1', 'upcoming', {
+        detection: {
+          id: 'd1',
+          diseaseName: 'Herpes Zoster',
+          confidence: 0.167,
+          imageUrl: 'http://x/uploads/a.jpg',
+        },
+      }),
+    ]);
+    const { renderer } = await renderScreen();
+    const text = screenText(renderer);
+    expect(text).toContain('Herpes Zoster');
+    expect(text).toContain('16.7%');
+  });
+
   test('tiap fase menampilkan chip dan aksi yang benar', async () => {
     list.mockResolvedValue([
       appt('upcoming', 'upcoming'),

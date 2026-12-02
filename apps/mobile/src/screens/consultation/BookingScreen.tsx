@@ -14,7 +14,9 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { SubScreen } from '../../components/common/SubScreen';
+import { ScanAttachPicker } from '../../components/consultation/ScanAttachPicker';
 import { appointmentService } from '../../services/appointmentService';
+import { detectionService } from '../../services/detectionService';
 import { doctorService } from '../../services/doctorService';
 import { pesanError } from '../../utils/apiError';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
@@ -22,6 +24,7 @@ import { formatRupiah } from '../../utils/formatters';
 import { formatWibDate, formatWibTime, nextSevenDays } from '../../utils/wib';
 import type { ConsultationStackParamList, MainTabParamList } from '../../types/navigation';
 import type { Slot } from '../../types/user';
+import type { DetectionHistoryItem } from '../../types/detection';
 
 type Props = CompositeScreenProps<
   NativeStackScreenProps<ConsultationStackParamList, 'Booking'>,
@@ -31,7 +34,7 @@ type Props = CompositeScreenProps<
 const NOTE_MAX = 500;
 
 export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { doctorId, doctorName } = route.params;
+  const { doctorId, doctorName, detectionId: initialDetectionId } = route.params;
   const days = useMemo(() => nextSevenDays(new Date()), []);
 
   const [dayKey, setDayKey] = useState(days[0].key);
@@ -44,6 +47,24 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
   const [price, setPrice] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [scans, setScans] = useState<DetectionHistoryItem[]>([]);
+  const [detectionId, setDetectionId] = useState<string | null>(initialDetectionId ?? null);
+
+  // Riwayat scan untuk dilampirkan; gagal dimuat -> daftar kosong.
+  useEffect(() => {
+    let cancelled = false;
+    detectionService
+      .getHistory()
+      .then((items) => {
+        if (!cancelled) {
+          setScans(items);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Harga hanya pelengkap: gagal dimuat -> tidak ditampilkan.
   useEffect(() => {
@@ -110,6 +131,7 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
         doctorId,
         startsAt: selected.startsAt,
         note: note.trim() || undefined,
+        detectionId: detectionId ?? undefined,
       });
       // Kembalikan tab Konsultasi ke daftar dokter, lalu buka tab Jadwal.
       navigation.popToTop();
@@ -178,6 +200,9 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
           })}
         </View>
       ) : null}
+
+      <Text style={styles.sectionTitle}>Lampirkan hasil scan (opsional)</Text>
+      <ScanAttachPicker items={scans} selectedId={detectionId} onChange={setDetectionId} />
 
       <Text style={styles.sectionTitle}>Keluhan (opsional)</Text>
       <TextInput

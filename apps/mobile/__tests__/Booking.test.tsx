@@ -7,6 +7,8 @@ import { AxiosError } from 'axios';
 import { BookingScreen } from '../src/screens/consultation/BookingScreen';
 import { appointmentService } from '../src/services/appointmentService';
 import { doctorService } from '../src/services/doctorService';
+import { detectionService } from '../src/services/detectionService';
+import ReactTestRenderer from 'react-test-renderer';
 import { nextSevenDays, wibDateKey } from '../src/utils/wib';
 import { changeText, isDisabled, press, render, screenText } from '../test-utils/rendererUtils';
 
@@ -16,6 +18,20 @@ jest.mock('../src/services/appointmentService', () => ({
 jest.mock('../src/services/doctorService', () => ({
   doctorService: { getDoctorById: jest.fn() },
 }));
+jest.mock('../src/services/detectionService', () => ({
+  detectionService: { getHistory: jest.fn() },
+}));
+const getHistory = detectionService.getHistory as jest.Mock;
+const HISTORY = [
+  {
+    id: 'd1',
+    imageUrl: 'http://x/uploads/a.jpg',
+    diseaseName: 'Herpes Zoster',
+    confidence: 0.167,
+    isHealthy: false,
+    scannedAt: '2029-12-30T13:57:00Z',
+  },
+];
 
 const getSlots = appointmentService.getSlots as jest.Mock;
 const create = appointmentService.create as jest.Mock;
@@ -27,12 +43,12 @@ const SLOTS = [
   { startsAt: '2030-01-01T03:00:00Z', available: true }, // 10:00
 ];
 
-async function renderBooking() {
+async function renderBooking(extraParams: Record<string, unknown> = {}) {
   const navigate = jest.fn();
   const popToTop = jest.fn();
   const props = {
     navigation: { navigate, popToTop, goBack: jest.fn() },
-    route: { params: { doctorId: 'dr1', doctorName: 'dr. Sarah' } },
+    route: { params: { doctorId: 'dr1', doctorName: 'dr. Sarah', ...extraParams } },
   } as unknown as React.ComponentProps<typeof BookingScreen>;
   const renderer = await render(<BookingScreen {...props} />);
   return { renderer, navigate, popToTop };
@@ -45,8 +61,21 @@ function conflict(): AxiosError {
   } as never);
 }
 
+async function pressTestId(
+  renderer: Awaited<ReturnType<typeof render>>,
+  testID: string,
+): Promise<void> {
+  const node = renderer.root.find(
+    (n) => n.props.testID === testID && typeof n.props.onPress === 'function',
+  );
+  await ReactTestRenderer.act(async () => {
+    node.props.onPress();
+  });
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
+  getHistory.mockResolvedValue(HISTORY);
   getSlots.mockResolvedValue(SLOTS);
   getDoctorById.mockResolvedValue({
     id: 'dr1',
@@ -107,6 +136,42 @@ describe('BookingScreen', () => {
     const { renderer } = await renderBooking();
     await press(renderer, `${day.weekday}${day.day}`);
     expect(getSlots).toHaveBeenLastCalledWith('dr1', day.key);
+  });
+
+  test('scan dari detail riwayat sudah terpilih dan ikut dikirim', async () => {
+    create.mockResolvedValue({ id: 'a1' });
+    const { renderer } = await renderBooking({ detectionId: 'd1' });
+    expect(screenText(renderer)).toContain('Lampirkan hasil scan (opsional)');
+    expect(screenText(renderer)).toContain('Herpes Zoster');
+    await press(renderer, '10:00');
+    await press(renderer, 'Konfirmasi Booking');
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ doctorId: 'dr1', detectionId: 'd1' }),
+    );
+  });
+
+  test('tap scan terpilih lagi menghapus lampiran', async () => {
+    create.mockResolvedValue({ id: 'a1' });
+    const { renderer } = await renderBooking({ detectionId: 'd1' });
+    await pressTestId(renderer, 'scan-option-d1');
+    await press(renderer, '10:00');
+    await press(renderer, 'Konfirmasi Booking');
+    expect(create.mock.calls[0][0].detectionId).toBeUndefined();
+  });
+
+  test('pilih scan dari daftar lalu konfirmasi', async () => {
+    create.mockResolvedValue({ id: 'a1' });
+    const { renderer } = await renderBooking();
+    await pressTestId(renderer, 'scan-option-d1');
+    await press(renderer, '10:00');
+    await press(renderer, 'Konfirmasi Booking');
+    expect(create.mock.calls[0][0].detectionId).toBe('d1');
+  });
+
+  test('riwayat scan kosong: tampil "Belum ada hasil scan"', async () => {
+    getHistory.mockResolvedValue([]);
+    const { renderer } = await renderBooking();
+    expect(screenText(renderer)).toContain('Belum ada hasil scan');
   });
 
   test('gagal memuat slot: pesan error tanpa crash', async () => {
