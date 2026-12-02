@@ -1,0 +1,162 @@
+"""Verifikasi backend Blume yang sudah di-deploy (Modal / Oracle / mana pun).
+
+Pakai:
+    python scripts/verify_modal.py https://xxx.modal.run
+
+Menguji: health, login, scan foto asli (multipart), history, static /uploads,
+dan socket.io handshake + kirim pesan.
+"""
+
+from __future__ import annotations
+
+import io
+import sys
+import threading
+import time
+
+import httpx
+from PIL import Image, ImageDraw
+
+try:
+    import socketio
+except ImportError:
+    socketio = None
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "").rstrip("/")
+lolos = gagal = 0
+
+
+def cek(nama: str, kondisi: bool, detail: str = "") -> bool:
+    global lolos, gagal
+    if kondisi:
+        lolos += 1
+        print(f"  OK   {nama}" + (f" — {detail}" if detail else ""))
+    else:
+        gagal += 1
+        print(f"  GAGAL {nama}" + (f" — {detail}" if detail else ""))
+    return kondisi
+
+
+def foto() -> bytes:
+    """Gambar menyerupai kulit (bukan dummy abu-abu) supaya prediksi masuk akal."""
+    img = Image.new("RGB", (720, 720), (212, 170, 156))
+    d = ImageDraw.Draw(img)
+    for x in range(50, 670, 48):
+        for y in range(50, 670, 48):
+            d.ellipse([x, y, x + 24, y + 24], fill=(176, 122, 112))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=92)
+    return buf.getvalue()
+
+
+def main() -> int:
+    if not BASE.startswith("http"):
+        print("Pakai: python scripts/verify_modal.py https://xxx.modal.run")
+        return 2
+
+    print("=" * 62)
+    print(f"VERIFIKASI: {BASE}")
+    print("=" * 62)
+
+    t0 = time.perf_counter()
+    with httpx.Client(base_url=BASE, timeout=180) as c:
+        # 1. health (request pertama = cold start kalau container tidur)
+        print("\n[1] GET /health  (cold start kalau container baru bangun)")
+        r = c.get("/health")
+        dt = time.perf_counter() - t0
+        h = r.json() if r.status_code == 200 else {}
+        cek("status 200", r.status_code == 200, f"{r.status_code} dalam {dt:.1f}s")
+        cek("modelMode == real", h.get("modelMode") == "real", str(h.get("modelMode")))
+        cek("modelLoaded", h.get("modelLoaded") is True, str(h.get("modelLoaded")))
+        cek("numClasses == 22", h.get("numClasses") == 22, str(h.get("numClasses")))
+        print(f"     modelPath: {h.get('modelPath')}")
+        print(f"     database : {h.get('database')}")
+
+        # 2. login seed user
+        print("\n[2] POST /api/auth/login (user seed)")
+        r = c.post("/api/auth/login", json={"email": "demo@blume.id", "password": "demo1234"})
+        cek("status 200", r.status_code == 200, str(r.status_code))
+        token = r.json().get("token") if r.status_code == 200 else None
+        if not token:
+            print("     ⛔ tanpa token, sisa tes dilewati")
+            return 1
+        H = {"Authorization": f"Bearer {token}"}
+
+        # 3. scan
+        print("\n[3] POST /api/detection (multipart foto)")
+        t1 = time.perf_counter()
+        r = c.post("/api/detection", headers=H, files={"image": ("kulit.jpg", foto(), "image/jpeg")})
+        dt2 = time.perf_counter() - t1
+        cek("status 200/201", r.status_code in (200, 201), str(r.status_code))
+        det = r.json() if r.status_code in (200, 201) else {}
+        cek("modelMode real", det.get("modelMode") == "real", str(det.get("modelMode")))
+        cek("diseaseName terisi", bool(det.get("diseaseName")), str(det.get("diseaseName")))
+        print(f"     hasil: {det.get('diseaseName')} {det.get('confidence')} | {dt2*1000:.0f} ms")
+
+        # 4. static image
+        print("\n[4] GET imageUrl")
+        if det.get("imageUrl"):
+            path = det["imageUrl"].split(BASE)[-1]
+            r = c.get(path)
+            cek("status 200", r.status_code == 200, str(r.status_code))
+            cek("image/jpeg", r.headers.get("content-type", "").startswith("image/"),
+                r.headers.get("content-type", ""))
+
+        # 5. history
+        print("\n[5] GET /api/detection/history")
+        r = c.get("/api/detection/history", headers=H)
+        cek("status 200", r.status_code == 200, str(r.status_code))
+        cek("ada isi", len(r.json()) > 0 if r.status_code == 200 else False,
+            f"{len(r.json()) if r.status_code == 200 else 0} item")
+
+        # 6. doctors
+        print("\n[6] GET /api/doctors")
+        r = c.get("/api/doctors", headers=H)
+        cek("status 200", r.status_code == 200, str(r.status_code))
+        docs = r.json() if r.status_code == 200 else []
+        # Penting: respons error berbentuk dict {"detail": ...} juga punya len().
+        # Tanpa cek tipe, dict error bisa lolos sebagai "5 dokter".
+        cek("respons berupa list", isinstance(docs, list), type(docs).__name__)
+        cek(
+            ">= 5 dokter ber-id",
+            isinstance(docs, list) and len(docs) >= 5 and all("id" in d for d in docs),
+            f"{len(docs) if isinstance(docs, list) else '?'} item",
+        )
+
+        # 7. socket
+        print("\n[7] SOCKET connect + joinRoom + sendMessage")
+        if socketio is None:
+            cek("socketio terinstall", False, "pip install python-socketio")
+        elif docs:
+            sio = socketio.Client()
+            diterima: list[dict] = []
+            ev = threading.Event()
+
+            @sio.on("receiveMessage")
+            def _r(data):  # noqa: ANN001
+                diterima.append(data)
+                ev.set()
+
+            try:
+                sio.connect(BASE, auth={"token": token}, transports=["websocket"], wait_timeout=60)
+                cek("connect", sio.connected)
+                room = c.post("/api/chat/rooms", headers=H, json={"doctorId": docs[0]["id"]})
+                room_id = room.json().get("id") if room.status_code in (200, 201) else None
+                cek("room dibuat", bool(room_id), str(room_id))
+                if room_id:
+                    sio.emit("joinRoom", {"roomId": room_id})
+                    time.sleep(1)
+                    sio.emit("sendMessage", {"roomId": room_id, "content": "tes modal"})
+                    cek("receiveMessage", ev.wait(timeout=30))
+                sio.disconnect()
+            except Exception as exc:  # noqa: BLE001
+                cek("socket", False, f"{type(exc).__name__}: {exc}")
+
+    print("\n" + "=" * 62)
+    print(f"HASIL: {lolos} lolos, {gagal} gagal")
+    print("=" * 62)
+    return 0 if gagal == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

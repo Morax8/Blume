@@ -3,6 +3,9 @@ uvicorn[standard]>=0.32
 python-socketio>=5.11
 python-multipart>=0.0.9
 SQLAlchemy>=2.0,<3.0
+# Driver PostgreSQL — wajib untuk deploy (Supabase/Aiven/Neon).
+# Container serverless bersifat stateless, jadi SQLite tidak bisa dipakai.
+psycopg2-binary>=2.9
 PyJWT>=2.9
 pydantic[email]>=2.9
 Pillow>=10.4
