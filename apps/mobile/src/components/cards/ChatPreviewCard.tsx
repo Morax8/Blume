@@ -27,7 +27,10 @@ export const ChatPreviewCard: React.FC<Props> = ({ item, onPress }) => (
         </Text>
       </View>
 
-      <Text style={styles.time}>{formatChatTime(item.lastMessageAt)}</Text>
+      {/* <Text style={styles.time}>{formatChatTime(item.lastMessageAt)}</Text> */}
+      {item.lastMessage ? (
+        <Text style={styles.time}>{formatChatTime(item.lastMessageAt)}</Text>
+      ) : null}
     </View>
   </Card>
 );

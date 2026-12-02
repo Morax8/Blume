@@ -82,5 +82,5 @@ export type ChatPreviewItem = {
   doctorId: string;
   doctorName: string;
   lastMessage: string;
-  lastMessageAt: string;
+  lastMessageAt?: string;
 };

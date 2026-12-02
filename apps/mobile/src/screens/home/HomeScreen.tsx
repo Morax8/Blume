@@ -27,11 +27,12 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { DetectionHistoryCard } from '../../components/cards/DetectionHistoryCard';
 import { ChatPreviewCard } from '../../components/cards/ChatPreviewCard';
 import { detectionService } from '../../services/detectionService';
+import { doctorService } from '../../services/doctorService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '../../utils/constants';
 import type { DetectionHistoryItem } from '../../types/detection';
-import type { ChatPreviewItem } from '../../types/user';
+import type { ChatPreviewItem, Doctor } from '../../types/user';
 import type { HomeStackParamList, MainTabParamList } from '../../types/navigation';
 
 /**
@@ -133,24 +134,20 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   }, []);
 
   const fetchChats = useCallback(async (): Promise<void> => {
-    // SEMENTARA: data contoh. Ganti dengan chatService.getRooms() nanti.
-    const sample: ChatPreviewItem[] = [
-      {
-        id: '1',
-        doctorId: 'doc-1',
-        doctorName: 'dr. Ayu Lestari',
-        lastMessage: 'Silakan kirim foto kulitmu ya.',
-        lastMessageAt: new Date().toISOString(),
-      },
-      {
-        id: '2',
-        doctorId: 'doc-2',
-        doctorName: 'dr. Budi Santoso',
-        lastMessage: 'Gunakan salep itu dua kali sehari.',
-        lastMessageAt: new Date().toISOString(),
-      },
-    ];
-    setChats(sample);
+    try {
+      const doctors = await doctorService.getDoctors();
+      const previews: ChatPreviewItem[] = doctors
+        .slice(0, 2)
+        .map((doc: Doctor) => ({
+          id: doc.id,
+          doctorId: doc.id,
+          doctorName: doc.name,
+          lastMessage: doc.specialization,
+        }));
+      setChats(previews);
+    } catch {
+      setChats([]);
+    }
   }, []);
 
   // Muat ulang otomatis setiap layar fokus kembali (mis. balik dari ScanResult
@@ -235,7 +232,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
           <Pressable
             style={styles.menuItem}
-            onPress={() => navigation.navigate('ProfileTab')} // blm ada screen history
+            onPress={() => navigation.navigate('HistoryTab')}
           >
             <View style={styles.menuIcon}>
               <Ionicons name='time-outline' size={24} color={Colors.primary} />
