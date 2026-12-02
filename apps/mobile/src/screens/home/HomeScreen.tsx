@@ -232,7 +232,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
           <Pressable
             style={styles.menuItem}
-            onPress={() => navigation.navigate('HistoryTab')}
+            onPress={() => navigation.navigate('HistoryList')}
           >
             <View style={styles.menuIcon}>
               <Ionicons name='time-outline' size={24} color={Colors.primary} />
@@ -244,7 +244,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         {/* <Text style={styles.sectionTitle}>Deteksi Terakhir</Text> */}
         <SectionHeader
           title="Deteksi Terakhir"
-          onSeeAll={() => navigation.navigate('HistoryTab')}
+          onSeeAll={() => navigation.navigate('HistoryList')}
         />
 
         {/* {loading ? (
