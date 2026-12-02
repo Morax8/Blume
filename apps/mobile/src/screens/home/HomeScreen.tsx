@@ -25,11 +25,13 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Button } from '../../components/common/Button';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { DetectionHistoryCard } from '../../components/cards/DetectionHistoryCard';
+import { ChatPreviewCard } from '../../components/cards/ChatPreviewCard';
 import { detectionService } from '../../services/detectionService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '../../utils/constants';
 import type { DetectionHistoryItem } from '../../types/detection';
+import type { ChatPreviewItem } from '../../types/user';
 import type { HomeStackParamList, MainTabParamList } from '../../types/navigation';
 
 /**
@@ -55,6 +57,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chats, setChats] = useState<ChatPreviewItem[]>([]);
 
   // Back hardware 2x baru keluar app (hanya Android; HomeScreen = root tab).
   const exitReady = useRef(false);
@@ -112,17 +115,40 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     }
   }, []);
 
+  const fetchChats = useCallback(async (): Promise<void> => {
+    // SEMENTARA: data contoh. Ganti dengan chatService.getRooms() nanti.
+    const sample: ChatPreviewItem[] = [
+      {
+        id: '1',
+        doctorId: 'doc-1',
+        doctorName: 'dr. Ayu Lestari',
+        lastMessage: 'Silakan kirim foto kulitmu ya.',
+        lastMessageAt: new Date().toISOString(),
+      },
+      {
+        id: '2',
+        doctorId: 'doc-2',
+        doctorName: 'dr. Budi Santoso',
+        lastMessage: 'Gunakan salep itu dua kali sehari.',
+        lastMessageAt: new Date().toISOString(),
+      },
+    ];
+    setChats(sample);
+  }, []);
+
   // Muat ulang otomatis setiap layar fokus kembali (mis. balik dari ScanResult
   // atau setelah hapus item di HistoryDetail) — riwayat tidak lagi basi.
   useFocusEffect(
     useCallback(() => {
       fetchHistory();
-    }, [fetchHistory]),
+      fetchChats();
+    }, [fetchHistory, fetchChats]),
   );
 
   const handleRefresh = (): void => {
     setRefreshing(true);
     fetchHistory();
+    fetchChats();
   };
 
   const renderItem = ({ item }: { item: DetectionHistoryItem }): React.JSX.Element => (
@@ -147,7 +173,12 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       </View>
 
       {/* Sheet putih: CTA scan + daftar riwayat */}
-      <View style={styles.sheet}>
+      <ScrollView
+        style={styles.sheet}
+        contentContainerStyle={styles.sheetContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }>
         {/* <Button
           title="Scan Sekarang"
           onPress={() => navigation.navigate('ScanTab')}
@@ -162,7 +193,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.menuIcon}>
               <Ionicons name='camera-outline' size={24} color={Colors.primary} />
             </View>
-            <Text style={styles.menuTitle}>AI Scan</Text>
+            <Text style={styles.menuTitle}>Pindai dengan AI</Text>
           </Pressable>
 
           <Pressable
@@ -182,23 +213,23 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             <View style={styles.menuIcon}>
               <Ionicons name='medkit-outline' size={24} color={Colors.primary} />
             </View>
-            <Text style={styles.menuTitle}>Pengobatan</Text>
+            <Text style={styles.menuTitle}>Klinik Terdekat</Text>
           </Pressable>
 
           <Pressable
             style={styles.menuItem}
-            onPress={() => navigation.navigate('HistoryDetail', { detectionId: item.id })} // blm ada screen history
+            onPress={() => navigation.navigate('ProfileTab')} // blm ada screen history
           >
             <View style={styles.menuIcon}>
               <Ionicons name='time-outline' size={24} color={Colors.primary} />
             </View>
-            <Text style={styles.menuTitle}>Riawayat</Text>
+            <Text style={styles.menuTitle}>Riwayat Pemindaian</Text>
           </Pressable>
         </View>
 
-        <Text style={styles.sectionTitle}>Riwayat Deteksi</Text>
+        <Text style={styles.sectionTitle}>Deteksi Terakhir</Text>
 
-        {loading ? (
+        {/* {loading ? (
           <LoadingSpinner />
         ) : (
           <ScrollView
@@ -218,8 +249,44 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             ) : null}
             {history.map((item) => renderItem({ item }))}
           </ScrollView>
+        )} */}
+
+        {loading ? (
+          <LoadingSpinner />
+        ) : (
+          <View>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {!error && history.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Ionicons name="camera-outline" size={40} color={Colors.textSecondary} />
+                <Text style={styles.emptyText}>
+                  Belum ada riwayat. Scan kulitmu pertama kali!
+                </Text>
+              </View>
+            ) : null}
+            {history.slice(0, 3).map((item) => renderItem({ item }))}
+          </View>
         )}
-      </View>
+
+        <Text style={styles.sectionTitle}>Obrolan Terakhir</Text>
+        {chats.length === 0 ? (
+          <Text style={styles.emptyText}>Belum ada obrolan dengan dokter.</Text>
+        ) : (
+          chats.slice(0, 3).map((chat) => (
+            <ChatPreviewCard
+              key={chat.id}
+              item={chat}
+              onPress={() =>
+                navigation.navigate('ConsultationTab', {
+                  screen: 'ChatRoom',
+                  params: {doctorId: chat.doctorId, doctorName: chat.doctorName },
+                })
+              }
+            />
+          ))
+        )}
+
+      </ScrollView>
     </View>
   );
 };
@@ -260,8 +327,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.sheet,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
+    overflow: 'hidden',
+  },
+  sheetContent: {
     paddingHorizontal: 24,
-    paddingVertical: 50,
+    // paddingVertical: 50,
+    paddingTop: 50,
+    paddingBottom: 80,
     gap: 25,
   },
   sectionTitle: {
@@ -270,7 +342,8 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   list: {
-    flex: 1,
+    // flex: 1,
+    maxHeight: 260,
   },
   listContent: {
     paddingBottom: Spacing.xl,

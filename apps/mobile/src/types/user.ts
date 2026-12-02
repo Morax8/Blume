@@ -76,3 +76,11 @@ export interface ChatMessage {
   /** True jika pesan dikirim oleh user yang sedang login. */
   isMine?: boolean;
 }
+
+export type ChatPreviewItem = {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  lastMessage: string;
+  lastMessageAt: string;
+};

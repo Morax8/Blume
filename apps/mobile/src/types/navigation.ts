@@ -56,6 +56,10 @@ export type ProfileStackParamList = {
   Profile: undefined;
 };
 
+export type HistoryStackParamList = {
+
+}
+
 /**
  * Nama-nama route tab, dipakai untuk mapping ikon tab bar.
  */
