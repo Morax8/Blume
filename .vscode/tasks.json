@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Emulator: Start Pixel_10_Pro_XL",
+      "type": "shell",
+      "command": "${env:LOCALAPPDATA}\Android\Sdk\emulator\emulator.exe -avd Pixel_10_Pro_XL",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "never", "panel": "dedicated" }
+    },
+    {
+      "label": "Metro: Start",
+      "type": "shell",
+      "command": "npm start",
+      "options": { "cwd": "${workspaceFolder}/apps/mobile" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "Android: Run App",
+      "type": "shell",
+      "command": "npm run android",
+      "options": { "cwd": "${workspaceFolder}/apps/mobile" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Android: List Devices",
+      "type": "shell",
+      "command": "adb devices",
+      "problemMatcher": []
+    }
+  ]
+}

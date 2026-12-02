@@ -41,7 +41,12 @@ export function pesanError(err: unknown): string {
     }
 
     // Backend mati / tidak terjangkau dari perangkat.
-    if (err.message === 'Network request failed') {
+    // axios di React Native melaporkan ini sebagai "Network Error" / ERR_NETWORK.
+    if (
+      err.code === 'ERR_NETWORK' ||
+      err.message === 'Network Error' ||
+      err.message === 'Network request failed'
+    ) {
       return NETWORK_UNREACHABLE;
     }
   }

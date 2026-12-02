@@ -1,0 +1,10 @@
+{
+  "terminal.integrated.env.windows": {
+    "JAVA_HOME": "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot",
+    "ANDROID_HOME": "${env:LOCALAPPDATA}\\Android\\Sdk",
+    "ANDROID_SDK_ROOT": "${env:LOCALAPPDATA}\\Android\\Sdk",
+    "PATH": "C:\\Program Files\\Eclipse Adoptium\\jdk-17.0.21.10002-hotspot\\bin;${env:LOCALAPPDATA}\\Android\\Sdk\\platform-tools;${env:LOCALAPPDATA}\\Android\\Sdk\\emulator;${env:PATH}"
+  },
+  "react-native.android.runArguments.simulator": ["--mode=debug"],
+  "editor.formatOnSave": true
+}
