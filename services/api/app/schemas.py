@@ -82,6 +82,32 @@ class DoctorOut(BaseModel):
 
 
 # ─────────────────────────────────────────────────────────────
+# Booking konsultasi
+# ─────────────────────────────────────────────────────────────
+class SlotOut(BaseModel):
+    startsAt: str
+    available: bool
+
+
+class AppointmentCreate(BaseModel):
+    doctorId: str
+    startsAt: datetime
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class AppointmentOut(BaseModel):
+    id: str
+    doctorId: str
+    doctor: DoctorOut
+    startsAt: str
+    endsAt: str
+    note: Optional[str] = None
+    status: str
+    phase: str
+    serverNow: str
+
+
+# ─────────────────────────────────────────────────────────────
 # Detection
 # ─────────────────────────────────────────────────────────────
 class DetectionResult(BaseModel):
