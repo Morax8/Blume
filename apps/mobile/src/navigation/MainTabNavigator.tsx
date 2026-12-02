@@ -8,9 +8,13 @@
 
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  createBottomTabNavigator,
+  type BottomTabBarButtonProps,
+} from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ScanTabButton } from '../components/navigation/ScanTabButton';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { HistoryDetailScreen } from '../screens/home/HistoryDetailScreen';
 import { CameraScanScreen } from '../screens/scan/CameraScanScreen';
@@ -103,6 +107,11 @@ function ProfileStackNavigator(): React.JSX.Element {
   );
 }
 
+/** Tombol Scan bulat menonjol di tengah navbar. */
+const renderScanTabButton = (props: BottomTabBarButtonProps): React.JSX.Element => (
+  <ScanTabButton onPress={props.onPress} accessibilityState={props.accessibilityState} />
+);
+
 export const MainTabNavigator: React.FC = () => (
   <Tab.Navigator
     screenOptions={({ route }) => ({
@@ -127,14 +136,14 @@ export const MainTabNavigator: React.FC = () => (
       options={{ title: 'Home' }}
     />
     <Tab.Screen
-      name="ScanTab"
-      component={ScanStackNavigator}
-      options={{ title: 'Scan' }}
-    />
-    <Tab.Screen
       name="ConsultationTab"
       component={ConsultationStackNavigator}
       options={{ title: 'Konsultasi' }}
+    />
+    <Tab.Screen
+      name="ScanTab"
+      component={ScanStackNavigator}
+      options={{ title: 'Scan', tabBarButton: renderScanTabButton }}
     />
     <Tab.Screen
       name="ScheduleTab"
