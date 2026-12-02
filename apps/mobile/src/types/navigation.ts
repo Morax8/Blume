@@ -33,6 +33,7 @@ export type MainTabParamList = {
   HomeTab: NavigatorScreenParams<HomeStackParamList> | undefined;
   ScanTab: NavigatorScreenParams<ScanStackParamList> | undefined;
   ConsultationTab: NavigatorScreenParams<ConsultationStackParamList> | undefined;
+  ScheduleTab: NavigatorScreenParams<ScheduleStackParamList> | undefined;
   ProfileTab: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
 
@@ -50,6 +51,12 @@ export type ScanStackParamList = {
 export type ConsultationStackParamList = {
   DoctorList: undefined;
   Booking: { doctorId: string; doctorName: string };
+  MyAppointments: undefined;
+  ChatRoom: { doctorId: string; doctorName?: string; appointmentId: string };
+};
+
+/** Tab Jadwal: daftar booking dan ruang chat sesi. */
+export type ScheduleStackParamList = {
   MyAppointments: undefined;
   ChatRoom: { doctorId: string; doctorName?: string; appointmentId: string };
 };

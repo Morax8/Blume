@@ -48,6 +48,7 @@ const TAB_ICONS: Record<
   HomeTab: 'home-outline',
   ScanTab: 'camera-outline',
   ConsultationTab: 'chatbubble-ellipses-outline',
+  ScheduleTab: 'calendar-outline',
   ProfileTab: 'person-outline',
 };
 

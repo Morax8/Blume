@@ -76,6 +76,20 @@ describe('hero dan aksi cepat', () => {
     expect(navigate).toHaveBeenCalledWith('ProfileTab', { screen: 'Help' });
   });
 
+  test('Jadwal Saya membuka tab Jadwal', async () => {
+    const { renderer, navigate } = await renderHome();
+    await press(renderer, 'Jadwal Saya');
+    expect(navigate).toHaveBeenCalledWith('ScheduleTab', { screen: 'MyAppointments' });
+  });
+
+  test('aksi cepat 2x2 berurutan: Konsultasi, Jadwal Saya, Riwayat, FAQ', async () => {
+    const { renderer } = await renderHome();
+    const text = screenText(renderer);
+    const order = ['Konsultasi', 'Jadwal Saya', 'Riwayat', 'FAQ'].map((l) => text.indexOf(l));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+  });
+
   test('Riwayat men-scroll ke bagian Riwayat Deteksi', async () => {
     // Mock ScrollView bawaan RN menaruh scrollTo sebagai jest.fn di prototype-nya.
     const scrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } })

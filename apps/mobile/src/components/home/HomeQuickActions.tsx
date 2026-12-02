@@ -1,5 +1,5 @@
 /**
- * Tiga aksi cepat di Home: Konsultasi, Riwayat, FAQ.
+ * Empat aksi cepat di Home (grid 2x2): Konsultasi, Jadwal Saya, Riwayat, FAQ.
  *
  * @format
  */
@@ -12,6 +12,7 @@ import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 
 interface HomeQuickActionsProps {
   onConsult: () => void;
+  onSchedule: () => void;
   onHistory: () => void;
   onFaq: () => void;
 }
@@ -20,30 +21,40 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 export const HomeQuickActions: React.FC<HomeQuickActionsProps> = ({
   onConsult,
+  onSchedule,
   onHistory,
   onFaq,
 }) => {
   const items: Array<{ label: string; icon: IconName; onPress: () => void }> = [
     { label: 'Konsultasi', icon: 'chatbubble-ellipses-outline', onPress: onConsult },
+    { label: 'Jadwal Saya', icon: 'calendar-outline', onPress: onSchedule },
     { label: 'Riwayat', icon: 'time-outline', onPress: onHistory },
     { label: 'FAQ', icon: 'help-circle-outline', onPress: onFaq },
   ];
+  const rows = [items.slice(0, 2), items.slice(2, 4)];
 
   return (
-    <View style={styles.row}>
-      {items.map((item) => (
-        <Card key={item.label} onPress={item.onPress} style={styles.card}>
-          <View style={styles.iconWrap}>
-            <Ionicons name={item.icon} size={22} color={Colors.textLink} />
-          </View>
-          <Text style={styles.label}>{item.label}</Text>
-        </Card>
+    <View style={styles.grid}>
+      {rows.map((row) => (
+        <View key={row[0].label} style={styles.row}>
+          {row.map((item) => (
+            <Card key={item.label} onPress={item.onPress} style={styles.card}>
+              <View style={styles.iconWrap}>
+                <Ionicons name={item.icon} size={22} color={Colors.textLink} />
+              </View>
+              <Text style={styles.label}>{item.label}</Text>
+            </Card>
+          ))}
+        </View>
       ))}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  grid: {
+    gap: Spacing.sm + 4,
+  },
   row: {
     flexDirection: 'row',
     gap: Spacing.sm + 4,

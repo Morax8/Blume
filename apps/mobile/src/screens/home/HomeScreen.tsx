@@ -163,6 +163,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
           <HomeQuickActions
             onConsult={goToDoctorList}
+            onSchedule={() => navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })}
             onHistory={() =>
               scrollRef.current?.scrollTo({ y: historyY.current, animated: true })
             }
