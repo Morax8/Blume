@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -367,6 +368,29 @@ def main() -> int:
             "avatar korban tetap ada setelah penyerang upload",
             bool(url_korban) and c.get(url_korban).status_code == 200,
         )
+
+        # ── slot dokter ──
+        print("\n[22] GET /api/doctors/{id}/slots")
+        HS, _, _ = user_baru("User Slot")
+        dokter_id = c.get("/api/doctors", headers=HS).json()[0]["id"]
+        hari_ini_wib = (datetime.now(timezone.utc) + timedelta(hours=7)).date()
+        besok = (hari_ini_wib + timedelta(days=1)).isoformat()
+        r = c.get(f"/api/doctors/{dokter_id}/slots", headers=HS, params={"date": besok})
+        cek("slots besok 200", r.status_code == 200, str(r.status_code))
+        sl = r.json() if r.status_code == 200 else []
+        cek("16 slot (09:00-16:30)", len(sl) == 16, str(len(sl)))
+        cek("slot pertama 09:00 WIB = 02:00Z", bool(sl) and sl[0]["startsAt"].endswith("T02:00:00Z"), str(sl[:1]))
+        cek("semua tersedia", bool(sl) and all(x["available"] for x in sl))
+        kemarin = (hari_ini_wib - timedelta(days=1)).isoformat()
+        r = c.get(f"/api/doctors/{dokter_id}/slots", headers=HS, params={"date": kemarin})
+        cek("kemarin -> 400", r.status_code == 400, str(r.status_code))
+        jauh = (hari_ini_wib + timedelta(days=7)).isoformat()
+        r = c.get(f"/api/doctors/{dokter_id}/slots", headers=HS, params={"date": jauh})
+        cek("hari ke-8 -> 400", r.status_code == 400, str(r.status_code))
+        r = c.get("/api/doctors/tidak-ada/slots", headers=HS, params={"date": besok})
+        cek("dokter palsu -> 404", r.status_code == 404, str(r.status_code))
+        r = c.get(f"/api/doctors/{dokter_id}/slots", params={"date": besok})
+        cek("tanpa token -> 401", r.status_code == 401, str(r.status_code))
 
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")

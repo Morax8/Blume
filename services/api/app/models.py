@@ -10,7 +10,7 @@ di schemas.py agar cocok dengan tipe TypeScript di aplikasi React Native.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -38,6 +38,9 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     detections: Mapped[list["Detection"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    appointments: Mapped[list["Appointment"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
 
@@ -97,3 +100,21 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     room: Mapped["ChatRoom"] = relationship(back_populates="messages")
+
+
+class Appointment(Base):
+    """Booking konsultasi: satu slot 30 menit dengan satu dokter."""
+
+    __tablename__ = "appointments"
+    __table_args__ = (Index("ix_appointments_doctor_starts", "doctor_id", "starts_at"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    doctor_id: Mapped[str] = mapped_column(ForeignKey("doctors.id", ondelete="CASCADE"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="booked")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    user: Mapped["User"] = relationship(back_populates="appointments")
+    doctor: Mapped["Doctor"] = relationship()
