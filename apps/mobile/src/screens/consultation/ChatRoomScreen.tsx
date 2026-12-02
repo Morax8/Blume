@@ -10,6 +10,10 @@
  *     riwayat tetap terbaca. Server menolak pesan di luar sesi.
  *  5. unmount: leaveRoom + lepas semua listener + disconnect
  *
+ * Akun dokter memakai layar yang sama: fase dari GET /doctor/appointments/:id,
+ * room dari POST /doctor/appointments/:id/room, header nama pasien, dan chip
+ * "Lihat scan" bila pasien melampirkan scan.
+ *
  * @format
  */
 
@@ -26,21 +30,37 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MessageBubble } from '../../components/cards/MessageBubble';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { appointmentService } from '../../services/appointmentService';
 import { chatService } from '../../services/chatService';
+import { doctorPortalService } from '../../services/doctorPortalService';
 import { socketService } from '../../services/socketService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
 import { currentPhase } from '../../utils/appointment';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatWibTime } from '../../utils/wib';
-import type { Appointment, ChatMessage } from '../../types/user';
-import type { ScheduleStackParamList } from '../../types/navigation';
+import { isDoctor } from '../../types/user';
+import type { Appointment, ChatMessage, DetectionBrief } from '../../types/user';
 
-type Props = NativeStackScreenProps<ScheduleStackParamList, 'ChatRoom'>;
+/** Param pasien (stack Jadwal) atau dokter (stack Jadwal/Chat dokter). */
+type ChatRoomParams =
+  | { doctorId: string; doctorName?: string; appointmentId: string; patientName?: undefined }
+  | { appointmentId: string; patientName: string; doctorId?: undefined; doctorName?: undefined };
+
+interface Props {
+  navigation: {
+    goBack(): void;
+    navigate(name: 'DoctorScanDetail', params: { appointmentId: string }): void;
+  };
+  route: { params: ChatRoomParams };
+}
+
+/** Data booking yang dibutuhkan layar ini (sama untuk pasien dan dokter). */
+type SessionInfo = Pick<Appointment, 'status' | 'serverNow' | 'startsAt' | 'endsAt'> & {
+  detection?: DetectionBrief | null;
+};
 
 const PHASE_TICK_MS = 15 * 1000;
 
@@ -52,8 +72,9 @@ function mergeMessages(a: ChatMessage[], b: ChatMessage[]): ChatMessage[] {
 }
 
 export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { doctorId, doctorName, appointmentId } = route.params;
+  const { doctorId, doctorName, appointmentId, patientName } = route.params;
   const currentUser = useAuthStore((state) => state.user);
+  const doctorMode = isDoctor(currentUser);
   const insets = useSafeAreaInsets();
 
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -64,7 +85,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [connectionLost, setConnectionLost] = useState(false);
-  const [appointment, setAppointment] = useState<Appointment | null>(null);
+  const [appointment, setAppointment] = useState<SessionInfo | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const loadedAt = useRef(Date.now());
   const listRef = useRef<FlatList<ChatMessage>>(null);
@@ -72,13 +93,15 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
   const phase = appointment ? currentPhase(appointment, loadedAt.current, now) : 'upcoming';
   const canSend = phase === 'active' && !sending;
 
-  const loadAppointment = useCallback(async (): Promise<Appointment> => {
-    const data = await appointmentService.get(appointmentId);
+  const loadAppointment = useCallback(async (): Promise<SessionInfo> => {
+    const data: SessionInfo = doctorMode
+      ? await doctorPortalService.getAppointment(appointmentId)
+      : await appointmentService.get(appointmentId);
     loadedAt.current = Date.now();
     setNow(loadedAt.current);
     setAppointment(data);
     return data;
-  }, [appointmentId]);
+  }, [appointmentId, doctorMode]);
 
   // Fase dihitung ulang berkala dari jam server saat data dimuat.
   useEffect(() => {
@@ -101,7 +124,9 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
         }
 
         // Ambil roomId asli (UUID) dari backend — bukan doctorId.
-        const room = await chatService.getOrCreateRoom(doctorId);
+        const room = doctorMode
+          ? await doctorPortalService.openRoom(appointmentId)
+          : await chatService.getOrCreateRoom(doctorId ?? '');
         if (cancelled) {
           return;
         }
@@ -170,7 +195,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
       socketService.offConnect();
       socketService.disconnect();
     };
-  }, [doctorId, currentUser?.id, loadAppointment]);
+  }, [doctorId, appointmentId, doctorMode, currentUser?.id, loadAppointment]);
 
   const handleSend = async (): Promise<void> => {
     const content = input.trim();
@@ -256,7 +281,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
               />
               <Text style={styles.emptyText}>
                 {phase === 'active'
-                  ? 'Mulai percakapan dengan dokter.'
+                  ? `Mulai percakapan dengan ${doctorMode ? 'pasien' : 'dokter'}.`
                   : 'Belum ada pesan di sesi ini.'}
               </Text>
             </View>
@@ -307,8 +332,17 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
       </Pressable>
       <View style={styles.titleWrap}>
         <Text style={styles.title} numberOfLines={1}>
-          {doctorName ?? 'Chat Dokter'}
+          {doctorMode ? patientName : doctorName ?? 'Chat Dokter'}
         </Text>
+        {doctorMode && appointment?.detection ? (
+          <Pressable
+            testID="chat-scan"
+            onPress={() => navigation.navigate('DoctorScanDetail', { appointmentId })}
+            style={styles.scanChip}>
+            <Ionicons name="image-outline" size={14} color={Colors.textLink} />
+            <Text style={styles.scanChipText}>Lihat scan</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {/* Sheet putih: loading / error / pesan + input */}
@@ -323,6 +357,22 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  scanChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: Spacing.xs,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: BorderRadius.pill,
+    backgroundColor: Colors.surface,
+  },
+  scanChipText: {
+    fontSize: FontSize.xs,
+    fontFamily: FontFamily.semiBold,
+    color: Colors.textLink,
+  },
   flex: {
     flex: 1,
     backgroundColor: Colors.background,

@@ -5,10 +5,12 @@
  */
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
+import { DoctorChatListScreen } from '../screens/doctor/DoctorChatListScreen';
 import { DoctorProfileScreen } from '../screens/doctor/DoctorProfileScreen';
 import { DoctorScanDetailScreen } from '../screens/doctor/DoctorScanDetailScreen';
 import { DoctorScheduleScreen } from '../screens/doctor/DoctorScheduleScreen';
@@ -34,23 +36,16 @@ function ScheduleStackNavigator(): React.JSX.Element {
     <ScheduleStack.Navigator screenOptions={{ headerShown: false }}>
       <ScheduleStack.Screen name="DoctorSchedule" component={DoctorScheduleScreen} />
       <ScheduleStack.Screen name="DoctorScanDetail" component={DoctorScanDetailScreen} />
+      <ScheduleStack.Screen name="DoctorChatRoom" component={ChatRoomScreen} />
     </ScheduleStack.Navigator>
-  );
-}
-
-// Sementara (Task 8): daftar percakapan dibuat di Task 9.
-function ChatPlaceholder(): React.JSX.Element {
-  return (
-    <View style={styles.placeholder}>
-      <Text>Daftar percakapan</Text>
-    </View>
   );
 }
 
 function ChatStackNavigator(): React.JSX.Element {
   return (
     <ChatStack.Navigator screenOptions={{ headerShown: false }}>
-      <ChatStack.Screen name="DoctorChatList" component={ChatPlaceholder} />
+      <ChatStack.Screen name="DoctorChatList" component={DoctorChatListScreen} />
+      <ChatStack.Screen name="DoctorChatRoom" component={ChatRoomScreen} />
       <ChatStack.Screen name="DoctorScanDetail" component={DoctorScanDetailScreen} />
     </ChatStack.Navigator>
   );
@@ -79,11 +74,3 @@ export const DoctorTabNavigator: React.FC = () => (
     <Tab.Screen name="DoctorProfileTab" component={DoctorProfileScreen} options={{ title: 'Profil' }} />
   </Tab.Navigator>
 );
-
-const styles = StyleSheet.create({
-  placeholder: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

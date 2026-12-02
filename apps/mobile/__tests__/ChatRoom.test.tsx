@@ -7,6 +7,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { ChatRoomScreen } from '../src/screens/consultation/ChatRoomScreen';
 import { appointmentService } from '../src/services/appointmentService';
 import { chatService } from '../src/services/chatService';
+import { doctorPortalService } from '../src/services/doctorPortalService';
 import { socketService } from '../src/services/socketService';
 import { useAuthStore } from '../src/store/useAuthStore';
 import type { Appointment, AppointmentPhase, ChatMessage } from '../src/types/user';
@@ -17,6 +18,9 @@ jest.mock('../src/services/chatService', () => ({
 }));
 jest.mock('../src/services/appointmentService', () => ({
   appointmentService: { get: jest.fn() },
+}));
+jest.mock('../src/services/doctorPortalService', () => ({
+  doctorPortalService: { getAppointment: jest.fn(), openRoom: jest.fn() },
 }));
 jest.mock('../src/services/socketService', () => ({
   socketService: {
@@ -171,5 +175,81 @@ describe('ChatRoomScreen — koneksi', () => {
       handler();
     });
     expect(getMessages).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ChatRoomScreen — akun dokter', () => {
+  const doctorAppt = (phase: AppointmentPhase, withScan = true) => ({
+    id: 'a1',
+    startsAt: '2030-01-01T02:00:00Z',
+    endsAt: '2030-01-01T02:30:00Z',
+    phase,
+    status: 'booked',
+    serverNow: phase === 'active' ? '2030-01-01T02:05:00Z' : '2030-01-01T03:00:00Z',
+    patient: { id: 'p1', name: 'Budi' },
+    detection: withScan
+      ? { id: 'd1', diseaseName: 'Herpes Zoster', confidence: 0.167, imageUrl: 'http://x/a.jpg' }
+      : null,
+  });
+  const getDoctorAppt = doctorPortalService.getAppointment as jest.Mock;
+  const openRoom = doctorPortalService.openRoom as jest.Mock;
+
+  async function renderDoctorChat(phase: AppointmentPhase, withScan = true) {
+    useAuthStore.setState({
+      user: { id: 'du1', name: 'dr. Anindya', email: 'anindya@blume.id', role: 'doctor', doctorId: 'dr1' },
+    } as never);
+    getDoctorAppt.mockResolvedValue(doctorAppt(phase, withScan));
+    openRoom.mockResolvedValue({ id: 'room1', userId: 'p1', doctorId: 'dr1', createdAt: '' });
+    const navigate = jest.fn();
+    const props = {
+      navigation: { goBack: jest.fn(), navigate },
+      route: { params: { appointmentId: 'a1', patientName: 'Budi' } },
+    } as unknown as React.ComponentProps<typeof ChatRoomScreen>;
+    const renderer = await render(<ChatRoomScreen {...props} />);
+    return { renderer, navigate };
+  }
+
+  test('memakai endpoint dokter, bukan endpoint pasien', async () => {
+    await renderDoctorChat('active');
+    expect(getDoctorAppt).toHaveBeenCalledWith('a1');
+    expect(openRoom).toHaveBeenCalledWith('a1');
+    expect(getAppointment).not.toHaveBeenCalled();
+    expect(getOrCreateRoom).not.toHaveBeenCalled();
+    expect(getMessages).toHaveBeenCalledWith('room1');
+  });
+
+  test('header nama pasien dan chip Lihat scan membuka detail scan', async () => {
+    const { renderer, navigate } = await renderDoctorChat('active');
+    expect(screenText(renderer)).toContain('Budi');
+    const chip = renderer.root.find(
+      (n) => n.props.testID === 'chat-scan' && typeof n.props.onPress === 'function',
+    );
+    await ReactTestRenderer.act(async () => {
+      chip.props.onPress();
+    });
+    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', { appointmentId: 'a1' });
+  });
+
+  test('tanpa scan terlampir: chip tidak tampil', async () => {
+    const { renderer } = await renderDoctorChat('active', false);
+    expect(renderer.root.findAll((n) => n.props.testID === 'chat-scan')).toHaveLength(0);
+  });
+
+  test('fase finished: input terkunci dan banner sesi selesai', async () => {
+    const { renderer } = await renderDoctorChat('finished');
+    expect(screenText(renderer)).toContain('Sesi selesai');
+    expect(byTestId(renderer, 'chat-input').props.editable).toBe(false);
+  });
+
+  test('pesan realtime dari akun dokter sendiri tampil sebagai milik sendiri', async () => {
+    const { renderer } = await renderDoctorChat('active');
+    const handler = onMessage.mock.calls[0][0];
+    await ReactTestRenderer.act(async () => {
+      handler({ id: 'm9', roomId: 'room1', senderId: 'du1', content: 'halo pasien', createdAt: '2030-01-01T02:06:00Z' });
+    });
+    const bubbles = renderer.root.findAll(
+      (n) => n.props.message?.id === 'm9' && n.props.isMine !== undefined,
+    );
+    expect(bubbles[0].props.isMine).toBe(true);
   });
 });
