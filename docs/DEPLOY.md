@@ -86,12 +86,25 @@ SOCKET_URL=https://morax8--blume-backend-api.modal.run
 API_TIMEOUT=60000
 ```
 
-File itu dibaca `react-native-config` **saat build**, jadi setelah mengubahnya
-wajib rebuild APK — hot reload tidak cukup:
+App memakai **react-native-dotenv** (plugin Babel, lihat `babel.config.js`),
+jadi nilai `.env` di-inline ke JavaScript **saat Metro membuat bundle** —
+bukan saat Gradle mengompilasi, dan bukan lewat `BuildConfig`.
+
+Dua akibat penting:
+
+1. **APK debug tidak berisi bundle JS.** Dia mengambil JS dari Metro, jadi APK
+   debug tidak bisa berjalan sendiri di HP fisik tanpa Metro yang bisa dijangkau.
+2. Untuk demo di HP fisik, build **release** agar bundle JS ikut di dalam APK:
 
 ```bash
-cd apps/mobile/android && ./gradlew assembleDebug
+cd apps/mobile/android && ./gradlew assembleRelease
+# hasil: app/build/outputs/apk/release/app-release.apk
+# sudah ditandatangani debug.keystore, jadi bisa langsung di-install
+adb install -r app-release.apk
 ```
+
+Ulangi perintah itu setiap kali `.env` berubah. Kalau hanya menjalankan Metro
+untuk emulator, cukup `npm start -- --reset-cache`.
 
 ## Checklist sebelum demo
 
