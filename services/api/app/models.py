@@ -10,7 +10,7 @@ di schemas.py agar cocok dengan tipe TypeScript di aplikasi React Native.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -106,7 +106,17 @@ class Appointment(Base):
     """Booking konsultasi: satu slot 30 menit dengan satu dokter."""
 
     __tablename__ = "appointments"
-    __table_args__ = (Index("ix_appointments_doctor_starts", "doctor_id", "starts_at"),)
+    # Satu dokter tidak bisa punya dua booking aktif di slot yang sama (dijaga DB,
+    # bukan hanya pengecekan aplikasi, supaya request bersamaan tidak lolos dua-duanya).
+    __table_args__ = (
+        Index(
+            "uq_appointments_active_slot",
+            "doctor_id",
+            "starts_at",
+            unique=True,
+            sqlite_where=text("status = 'booked'"),
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)

@@ -492,6 +492,18 @@ def main() -> int:
             r = c.get(f"{ap}/{b2.get('id')}", headers=HU2)
             cek("phase active", r.json().get("phase") == "active", str(r.json().get("phase")))
 
+            # jaminan level database: dua booking aktif di slot yang sama tidak mungkin
+            from sqlalchemy.exc import IntegrityError  # noqa: E402
+
+            try:
+                with SessionLocal() as db:
+                    db.add(Appointment(user_id=uid1, doctor_id=dokter_id, starts_at=datetime(2026, 12, 11, 2, 0)))
+                    db.commit()
+                ganda = False
+            except IntegrityError:
+                ganda = True
+            cek("slot ganda ditolak oleh database (IntegrityError)", ganda)
+
             HU3, uid3, email3 = user_baru("Booking Tiga")
             user_ids.append(uid3)
             c.post(ap, headers=HU3, json={"doctorId": dokter_id, "startsAt": "2026-12-14T02:00:00Z"})

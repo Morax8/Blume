@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import booking, schemas
@@ -81,7 +82,12 @@ def create_appointment(
         note=(payload.note or "").strip() or None,
     )
     db.add(appt)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Request lain mengambil slot ini di antara pengecekan dan commit.
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Slot sudah dipesan")
     db.refresh(appt)
     return to_appointment_out(appt, now)
 
