@@ -94,15 +94,15 @@ describe('hero dan aksi cepat', () => {
 });
 
 describe('carousel dokter', () => {
-  test('menampilkan dokter dengan harga rupiah dan membuka chat', async () => {
+  test('menampilkan dokter dengan harga rupiah dan membuka booking', async () => {
     const { renderer, navigate } = await renderHome();
     const text = screenText(renderer);
     expect(text).toContain('dr. Sarah Jensen, Sp.KK');
     expect(text).toContain('Rp150.000');
 
-    await press(renderer, 'Chat');
+    await press(renderer, 'Booking');
     expect(navigate).toHaveBeenCalledWith('ConsultationTab', {
-      screen: 'ChatRoom',
+      screen: 'Booking',
       params: { doctorId: 'dr1', doctorName: 'dr. Sarah Jensen, Sp.KK' },
     });
     await press(renderer, 'Lihat semua');

@@ -1,5 +1,5 @@
 /**
- * Daftar dokter untuk konsultasi. Tap kartu -> masuk ChatRoom.
+ * Daftar dokter untuk konsultasi. Tap Booking -> pilih tanggal dan jam.
  *
  * @format
  */
@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -65,9 +66,10 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
 
   const renderItem = ({ item }: { item: Doctor }): React.JSX.Element => (
     <DoctorCard
+      style={styles.card}
       doctor={item}
       onPress={(doctor) =>
-        navigation.navigate('ChatRoom', {
+        navigation.navigate('Booking', {
           doctorId: doctor.id,
           doctorName: doctor.name,
         })
@@ -84,10 +86,19 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
 
       {/* Sheet putih: search + daftar dokter */}
       <View style={styles.sheet}>
+        <Pressable
+          onPress={() => navigation.navigate('MyAppointments')}
+          hitSlop={8}
+          style={styles.scheduleLink}>
+          <Ionicons name="calendar-outline" size={16} color={Colors.textLink} />
+          <Text style={styles.scheduleText}>Jadwal Saya</Text>
+        </Pressable>
+
         {/* Search */}
         <View style={styles.searchRow}>
           <Ionicons name="search" size={18} color={Colors.textSecondary} />
           <TextInput
+            testID="doctor-search"
             style={styles.searchInput}
             placeholder="Cari nama atau spesialisasi…"
             placeholderTextColor={Colors.textPlaceholder}
@@ -165,6 +176,21 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     fontFamily: FontFamily.regular,
     color: Colors.text,
+  },
+  card: {
+    marginBottom: Spacing.md,
+  },
+  scheduleLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    gap: Spacing.xs + 2,
+    marginBottom: Spacing.sm,
+  },
+  scheduleText: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.semiBold,
+    color: Colors.textLink,
   },
   listContent: {
     paddingBottom: Spacing.xl,
