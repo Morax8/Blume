@@ -59,6 +59,7 @@ Blume/
 32. [x] **Image picker galeri** — `react-native-image-picker` di `CameraScanScreen`
 33. [ ] **JDK 24 → 17** — RN idealnya 17/21, sekarang 24 (risiko)
 33a. [x] **Menu Profil berfungsi** — Edit Profil (nama, telepon, foto), Notifikasi (preferensi lokal, push belum aktif), Privasi & Keamanan (ganti password, hapus riwayat scan, hapus akun), Bantuan (FAQ), Tentang Blume. Backend +4 endpoint (jadi 17). Spec: `docs/superpowers/specs/2026-12-01-profile-menu-design.md`
+33b. [x] **Booking konsultasi + jendela sesi chat** — user memilih dokter, tanggal (7 hari) dan slot 30 menit (09:00–16:30 WIB), lalu chat hanya terbuka pada jam booking selama 30 menit (server yang memutuskan). Backend +5 endpoint (jadi 22) dan socket kini mengecek kepemilikan room. Layar baru: Booking, Jadwal Saya; kartu dokter bergaya Home. Sisi dokter (akun dokter membalas) ditunda. Smoke test 144 assert. Spec: `docs/superpowers/specs/2026-12-02-booking-konsultasi-design.md`
 
 ## FASE 2 — ML (model & artefak)
 
