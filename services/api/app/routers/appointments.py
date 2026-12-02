@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .. import booking, schemas
 from ..database import get_db
-from ..deps import get_current_user
+from ..deps import get_current_patient
 from ..models import Appointment, Doctor, User
 from ..schemas import AppointmentCreate, AppointmentOut
 from .doctors import to_doctor_out
@@ -50,7 +50,7 @@ def _own_appointment(db: Session, appointment_id: str, user: User) -> Appointmen
 def create_appointment(
     payload: AppointmentCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Pesan satu slot 30 menit dengan dokter."""
     if db.get(Doctor, payload.doctorId) is None:
@@ -95,7 +95,7 @@ def create_appointment(
 @router.get("", response_model=list[AppointmentOut])
 def list_appointments(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Semua booking milik user, urut waktu naik."""
     now = booking.now_utc()
@@ -111,7 +111,7 @@ def list_appointments(
 def get_appointment(
     appointment_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Satu booking milik user."""
     return to_appointment_out(
@@ -123,7 +123,7 @@ def get_appointment(
 def cancel_appointment(
     appointment_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Batalkan booking yang belum dimulai (status jadi 'cancelled')."""
     appt = _own_appointment(db, appointment_id, current_user)

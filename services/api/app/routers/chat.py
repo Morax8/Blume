@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from .. import booking, schemas
 from ..database import get_db
-from ..deps import get_current_user
+from ..deps import get_current_patient, get_current_user
 from ..models import ChatRoom, Doctor, Message, User
 from ..schemas import ChatMessageOut, ChatRoomOut
 
@@ -41,7 +41,7 @@ def to_room_out(room: ChatRoom) -> ChatRoomOut:
 def create_room(
     payload: CreateRoomPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Buat room chat dengan dokter; kalau sudah ada, kembalikan yang lama."""
     doctor = db.get(Doctor, payload.doctorId)

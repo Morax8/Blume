@@ -685,6 +685,45 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             cek("migrasi & seed dokter", False, f"{type(exc).__name__}: {exc}")
 
+        # ── role pasien/dokter + penjaga endpoint ──
+        print("\n[26] role di auth, endpoint pasien vs dokter")
+        r = c.post("/api/auth/login", json={"email": "anindya@blume.id", "password": "dokter1234"})
+        du = r.json().get("user", {}) if r.status_code == 200 else {}
+        HD = {"Authorization": f"Bearer {r.json().get('token')}"} if r.status_code == 200 else {}
+        dokter_anindya = next(
+            (d for d in c.get("/api/doctors", headers=HD).json() if d.get("email") == "anindya@blume.id"), {}
+        )
+        cek("login dokter role=doctor", du.get("role") == "doctor", str(du.get("role")))
+        cek("doctorId = id dokter Anindya", du.get("doctorId") == dokter_anindya.get("id"))
+        cek("nama dari profil dokter", du.get("name") == dokter_anindya.get("name"))
+        prof = c.get("/api/auth/profile", headers=HD).json()
+        cek("profile dokter role/doctorId", prof.get("role") == "doctor" and prof.get("doctorId") == dokter_anindya.get("id"))
+        HP26, _, _ = user_baru("Pasien Role")
+        prof = c.get("/api/auth/profile", headers=HP26).json()
+        cek("pasien role=patient, doctorId null", prof.get("role") == "patient" and prof.get("doctorId") is None, str(prof))
+
+        khusus_pasien = [
+            ("GET", "/api/detection/history", None),
+            ("POST", "/api/appointments", {"doctorId": dokter_anindya.get("id"), "startsAt": "2026-12-12T02:00:00Z"}),
+            ("GET", "/api/appointments", None),
+            ("POST", "/api/chat/rooms", {"doctorId": dokter_anindya.get("id")}),
+        ]
+        for method, url, body in khusus_pasien:
+            r = c.request(method, url, headers=HD, json=body)
+            cek(f"dokter {method} {url} -> 403", r.status_code == 403, str(r.status_code))
+            body_json = r.json()
+            detail = body_json.get("detail") if isinstance(body_json, dict) else None
+            cek(f"detail 'Khusus akun pasien' ({url})", detail == "Khusus akun pasien", str(detail))
+        r = c.patch("/api/auth/profile", headers=HD, json={"name": "Ganti"})
+        cek("dokter PATCH profile -> 403", r.status_code == 403, str(r.status_code))
+        r = c.post("/api/auth/avatar", headers=HD, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
+        cek("dokter upload avatar -> 403", r.status_code == 403, str(r.status_code))
+        r = c.request("DELETE", "/api/auth/account", headers=HD, json={"password": "dokter1234"})
+        cek("dokter hapus akun -> 403", r.status_code == 403, str(r.status_code))
+        r = c.post("/api/auth/change-password", headers=HD, json={"currentPassword": "dokter1234", "newPassword": "dokter12345"})
+        cek("dokter ganti password -> 200", r.status_code == 200, str(r.status_code))
+        c.post("/api/auth/change-password", headers=HD, json={"currentPassword": "dokter12345", "newPassword": "dokter1234"})
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

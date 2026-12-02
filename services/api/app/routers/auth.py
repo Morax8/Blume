@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..config import settings
 from ..database import get_db
-from ..deps import get_current_user, public_base_url
+from ..deps import get_current_patient, get_current_user, public_base_url
 from ..models import ChatRoom, Detection, Doctor, User
 from ..schemas import (
     AuthResponse,
@@ -44,14 +44,21 @@ AVATAR_SUBDIR = "avatars"
 
 
 def to_user_out(user: User) -> UserOut:
-    """Konversi model ORM User -> skema response camelCase."""
+    """Konversi model ORM User -> skema response camelCase.
+
+    Untuk akun dokter, nama dan foto diambil dari profil dokter (yang dilihat
+    pasien), supaya tidak ada dua sumber data.
+    """
+    doctor = user.doctor_profile if user.role == "doctor" else None
     return UserOut(
         id=user.id,
-        name=user.name,
+        name=doctor.name if doctor else user.name,
         email=user.email,
-        avatarUrl=user.avatar_url,
+        avatarUrl=doctor.avatar_url if doctor else user.avatar_url,
         phone=user.phone,
         createdAt=schemas.iso(user.created_at),
+        role=user.role,
+        doctorId=doctor.id if doctor else None,
     )
 
 
@@ -94,7 +101,7 @@ def get_profile(current_user: User = Depends(get_current_user)):
 @router.patch("/profile", response_model=UserOut)
 def update_profile(
     payload: UpdateProfilePayload,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
     db: Session = Depends(get_db),
 ):
     """Update profil: hanya field yang dikirim (tidak None) yang diubah."""
@@ -146,7 +153,7 @@ def _avatar_filename(url: str | None) -> str | None:
 def upload_avatar(
     request: Request,
     image: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
     db: Session = Depends(get_db),
 ):
     """Upload foto profil; avatar lama (jika file lokal) dihapus setelah yang baru tersimpan."""
@@ -190,7 +197,7 @@ def upload_avatar(
 @router.delete("/account")
 def delete_account(
     payload: DeleteAccountPayload,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
     db: Session = Depends(get_db),
 ):
     """Hapus akun permanen: scan + file gambar, avatar, chat room + pesan, lalu user."""

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..config import settings
 from ..database import get_db
-from ..deps import get_current_user, public_base_url
+from ..deps import get_current_patient, public_base_url
 from ..ml.inference import predictor
 from ..models import Detection, User
 from ..schemas import DetectionHistoryItem, DetectionResult
@@ -93,7 +93,7 @@ def create_detection(
     request: Request,
     image: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Upload foto kulit -> prediksi ML -> simpan hasil -> DetectionResult."""
     # 1. Validasi tipe file: harus image/*
@@ -158,7 +158,7 @@ def _unlink_images(names: list[str]) -> None:
 @router.delete("")
 def delete_all_detections(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Hapus semua hasil deteksi milik user + file gambarnya."""
     rows = db.scalars(select(Detection).where(Detection.user_id == current_user.id)).all()
@@ -174,7 +174,7 @@ def delete_all_detections(
 def list_history(
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Riwayat deteksi milik user sendiri, terbaru dulu."""
     rows = db.scalars(
@@ -191,7 +191,7 @@ def get_detection(
     detection_id: str,
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Detail satu hasil deteksi (hanya milik user sendiri)."""
     row = _get_owned(detection_id, current_user, db)
@@ -202,7 +202,7 @@ def get_detection(
 def delete_detection(
     detection_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Hapus satu hasil deteksi + file gambarnya dari disk."""
     row = _get_owned(detection_id, current_user, db)

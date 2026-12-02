@@ -59,6 +59,9 @@ class UserOut(BaseModel):
     avatarUrl: Optional[str] = None
     phone: Optional[str] = None
     createdAt: Optional[str] = None
+    role: str = "patient"
+    # Id profil dokter (tabel doctors) untuk akun dokter; null untuk pasien.
+    doctorId: Optional[str] = None
 
 
 class AuthResponse(BaseModel):
