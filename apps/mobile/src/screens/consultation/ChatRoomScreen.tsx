@@ -1,18 +1,19 @@
 /**
- * Room chat konsultasi dengan dokter.
+ * Room chat konsultasi dengan dokter, dikunci oleh jendela sesi booking.
  *
- * Alur yang benar (backend membuat room UUID sendiri):
- *  1. POST /chat/rooms {doctorId} -> dapat roomId asli (UUID)
- *  2. GET  /chat/{roomId}/messages -> riwayat pesan (sudah membawa isMine)
- *  3. socket.connect() + joinRoom(roomId) + onMessage(handler)
- *  4. kirim: socket.sendMessage({ roomId, content }) — pesan BALIK lewat
- *     broadcast 'receiveMessage', jadi tidak di-append manual.
- *  5. unmount: leaveRoom(roomId) + offMessage/offConnectError + disconnect
+ * Alur:
+ *  1. GET /appointments/:id -> fase sesi (upcoming/active/finished/cancelled)
+ *  2. POST /chat/rooms {doctorId} -> roomId asli (UUID); GET riwayat pesan
+ *  3. socket.connect() + joinRoom + onMessage; kirim lewat ack — pesan balik
+ *     lewat broadcast 'receiveMessage' (tidak di-append manual)
+ *  4. Input hanya aktif saat fase 'active'; di luar itu tampil banner dan
+ *     riwayat tetap terbaca. Server menolak pesan di luar sesi.
+ *  5. unmount: leaveRoom + lepas semua listener + disconnect
  *
  * @format
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -28,18 +29,30 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MessageBubble } from '../../components/cards/MessageBubble';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { appointmentService } from '../../services/appointmentService';
 import { chatService } from '../../services/chatService';
 import { socketService } from '../../services/socketService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
+import { currentPhase } from '../../utils/appointment';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
-import type { ChatMessage } from '../../types/user';
+import { formatWibTime } from '../../utils/wib';
+import type { Appointment, ChatMessage } from '../../types/user';
 import type { ConsultationStackParamList } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<ConsultationStackParamList, 'ChatRoom'>;
 
+const PHASE_TICK_MS = 15 * 1000;
+
+/** Gabungkan dua daftar pesan: buang id ganda, urut waktu naik. */
+function mergeMessages(a: ChatMessage[], b: ChatMessage[]): ChatMessage[] {
+  const byId = new Map<string, ChatMessage>();
+  [...a, ...b].forEach((m) => byId.set(m.id, m));
+  return [...byId.values()].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+}
+
 export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { doctorId, doctorName } = route.params;
+  const { doctorId, doctorName, appointmentId } = route.params;
   const currentUser = useAuthStore((state) => state.user);
   const insets = useSafeAreaInsets();
 
@@ -48,7 +61,30 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [connectionLost, setConnectionLost] = useState(false);
+  const [appointment, setAppointment] = useState<Appointment | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const loadedAt = useRef(Date.now());
   const listRef = useRef<FlatList<ChatMessage>>(null);
+
+  const phase = appointment ? currentPhase(appointment, loadedAt.current, now) : 'upcoming';
+  const canSend = phase === 'active' && !sending;
+
+  const loadAppointment = useCallback(async (): Promise<Appointment> => {
+    const data = await appointmentService.get(appointmentId);
+    loadedAt.current = Date.now();
+    setNow(loadedAt.current);
+    setAppointment(data);
+    return data;
+  }, [appointmentId]);
+
+  // Fase dihitung ulang berkala dari jam server saat data dimuat.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), PHASE_TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +95,12 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
       setLoading(true);
       setError(null);
       try {
-        // 1. Ambil roomId asli (UUID) dari backend — bukan doctorId.
+        await loadAppointment();
+        if (cancelled) {
+          return;
+        }
+
+        // Ambil roomId asli (UUID) dari backend — bukan doctorId.
         const room = await chatService.getOrCreateRoom(doctorId);
         if (cancelled) {
           return;
@@ -67,30 +108,44 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
         activeRoomId = room.id;
         setRoomId(room.id);
 
-        // 2. Muat riwayat pesan lama (sudah membawa isMine dari backend).
         const history = await chatService.getMessages(room.id);
         if (cancelled) {
           return;
         }
         setMessages(history);
 
-        // 3. Buka socket, masuk room, pasang listener.
         socketService.connect();
         socketService.joinRoom(room.id);
         socketService.onMessage((message: ChatMessage) => {
           if (cancelled) {
             return;
           }
-          setMessages((prev) => [
-            ...prev,
-            { ...message, isMine: message.senderId === currentUser?.id },
-          ]);
+          setMessages((prev) =>
+            prev.some((m) => m.id === message.id)
+              ? prev
+              : [...prev, { ...message, isMine: message.senderId === currentUser?.id }],
+          );
         });
         socketService.onConnectError(() => {
-          if (cancelled) {
+          if (!cancelled) {
+            setConnectionLost(true);
+          }
+        });
+        // Tersambung (ulang): masuk room lagi dan ambil pesan yang terlewat.
+        socketService.onConnect(() => {
+          if (cancelled || !activeRoomId) {
             return;
           }
-          setError('Koneksi chat gagal. Periksa koneksi lalu coba lagi.');
+          setConnectionLost(false);
+          socketService.joinRoom(activeRoomId);
+          chatService
+            .getMessages(activeRoomId)
+            .then((fresh) => {
+              if (!cancelled) {
+                setMessages((prev) => mergeMessages(prev, fresh));
+              }
+            })
+            .catch(() => undefined);
         });
       } catch (err) {
         if (!cancelled) {
@@ -112,18 +167,44 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
       }
       socketService.offMessage();
       socketService.offConnectError();
+      socketService.offConnect();
       socketService.disconnect();
     };
-  }, [doctorId, currentUser?.id]);
+  }, [doctorId, currentUser?.id, loadAppointment]);
 
-  const handleSend = (): void => {
+  const handleSend = async (): Promise<void> => {
     const content = input.trim();
-    if (!content || !roomId) {
+    if (!content || !roomId || !canSend) {
       return;
     }
+    setSending(true);
+    setSendError(null);
     // Pesan akan balik lewat broadcast 'receiveMessage' — jangan append manual.
-    socketService.sendMessage({ roomId, content });
-    setInput('');
+    const result = await socketService.sendMessage({ roomId, content });
+    setSending(false);
+    if (result.ok) {
+      setInput('');
+      return;
+    }
+    if (result.error === 'offline' || result.error === 'timeout') {
+      setSendError('Koneksi terputus, coba lagi.');
+      return;
+    }
+    setSendError('Pesan tidak terkirim. Sesi konsultasi tidak aktif.');
+    loadAppointment().catch(() => undefined);
+  };
+
+  const bannerText = (): string | null => {
+    if (phase === 'upcoming' && appointment) {
+      return `Sesi dibuka pukul ${formatWibTime(appointment.startsAt)} WIB`;
+    }
+    if (phase === 'finished') {
+      return 'Sesi selesai. Riwayat tetap bisa dibaca.';
+    }
+    if (phase === 'cancelled') {
+      return 'Booking dibatalkan.';
+    }
+    return null;
   };
 
   const renderItem = ({ item }: { item: ChatMessage }): React.JSX.Element => (
@@ -149,8 +230,16 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
       );
     }
 
+    const banner = bannerText();
+
     return (
       <>
+        {connectionLost ? (
+          <View style={styles.connectionStrip}>
+            <Text style={styles.connectionText}>Koneksi terputus. Menyambung ulang…</Text>
+          </View>
+        ) : null}
+
         <FlatList
           ref={listRef}
           data={messages}
@@ -165,26 +254,41 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
                 size={40}
                 color={Colors.textSecondary}
               />
-              <Text style={styles.emptyText}>Mulai percakapan dengan dokter.</Text>
+              <Text style={styles.emptyText}>
+                {phase === 'active'
+                  ? 'Mulai percakapan dengan dokter.'
+                  : 'Belum ada pesan di sesi ini.'}
+              </Text>
             </View>
           }
         />
+
+        {banner ? (
+          <View style={styles.banner}>
+            <Ionicons name="time-outline" size={16} color={Colors.textLink} />
+            <Text style={styles.bannerText}>{banner}</Text>
+          </View>
+        ) : null}
+        {sendError ? <Text style={styles.sendError}>{sendError}</Text> : null}
 
         {/* Input bar */}
         <View
           style={[styles.inputBar, { paddingBottom: insets.bottom + Spacing.sm }]}>
           <TextInput
-            style={styles.input}
-            placeholder="Tulis pesan…"
+            testID="chat-input"
+            style={[styles.input, phase !== 'active' && styles.inputLocked]}
+            placeholder={phase === 'active' ? 'Tulis pesan…' : 'Chat terkunci'}
             placeholderTextColor={Colors.textPlaceholder}
             value={input}
             onChangeText={setInput}
+            editable={phase === 'active'}
             multiline
           />
           <Pressable
+            testID="chat-send"
             onPress={handleSend}
-            disabled={!input.trim()}
-            style={[styles.sendButton, !input.trim() && styles.sendDisabled]}>
+            disabled={!canSend || !input.trim()}
+            style={[styles.sendButton, (!canSend || !input.trim()) && styles.sendDisabled]}>
             <Ionicons name="send" size={18} color={Colors.textOnPrimary} />
           </Pressable>
         </View>
@@ -254,6 +358,42 @@ const styles = StyleSheet.create({
     borderTopRightRadius: BorderRadius.sheet,
     paddingHorizontal: 30,
     paddingTop: 24,
+  },
+  connectionStrip: {
+    paddingVertical: Spacing.xs + 2,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    backgroundColor: Colors.errorLight,
+    marginBottom: Spacing.sm,
+  },
+  connectionText: {
+    fontSize: FontSize.xs,
+    fontFamily: FontFamily.semiBold,
+    color: Colors.error,
+    textAlign: 'center',
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xs + 2,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    backgroundColor: Colors.surfaceMuted,
+  },
+  bannerText: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.semiBold,
+    color: Colors.textLink,
+  },
+  sendError: {
+    fontSize: FontSize.xs,
+    fontFamily: FontFamily.regular,
+    color: Colors.error,
+    marginTop: Spacing.xs,
+  },
+  inputLocked: {
+    opacity: 0.5,
   },
   listContent: {
     paddingVertical: Spacing.md,
