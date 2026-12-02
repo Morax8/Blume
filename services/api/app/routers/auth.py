@@ -22,7 +22,7 @@ from .. import schemas
 from ..config import settings
 from ..database import get_db
 from ..deps import get_current_user, public_base_url
-from ..models import ChatRoom, Detection, User
+from ..models import ChatRoom, Detection, Doctor, User
 from ..schemas import (
     AuthResponse,
     ChangePasswordPayload,
@@ -59,7 +59,8 @@ def to_user_out(user: User) -> UserOut:
 def register(payload: RegisterPayload, db: Session = Depends(get_db)):
     """Daftar akun baru. Email harus unik; password di-hash dengan PBKDF2."""
     existing = db.scalar(select(User).where(User.email == payload.email))
-    if existing is not None:
+    doctor_email = db.scalar(select(Doctor.id).where(Doctor.email == payload.email))
+    if existing is not None or doctor_email is not None:
         raise HTTPException(status_code=400, detail="Email sudah terdaftar")
 
     user = User(

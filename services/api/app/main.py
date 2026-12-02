@@ -27,6 +27,7 @@ from .ml.inference import predictor
 from .models import Appointment
 from .routers import appointments, auth, chat, detection, doctors
 from .schemas import HealthOut
+from .migrations import ensure_columns
 from .seed import seed
 from .sockets import sio
 
@@ -38,6 +39,7 @@ logger = logging.getLogger("blume")
 async def lifespan(_: FastAPI):
     """Startup: buat tabel, isi seed data, dan (opsional) muat model ML."""
     Base.metadata.create_all(bind=engine)
+    ensure_columns(engine)
     # create_all tidak menambah indeks ke tabel yang sudah ada: buat bila belum ada.
     for index in Appointment.__table__.indexes:
         index.create(bind=engine, checkfirst=True)

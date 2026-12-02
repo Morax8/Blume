@@ -619,6 +619,72 @@ def main() -> int:
                 )
                 db.commit()
 
+        # ── akun dokter: login, register diblokir, migrasi, seed ──
+        print("\n[25] akun dokter: login, migrasi kolom, seed idempoten")
+        r = c.post("/api/auth/login", json={"email": "anindya@blume.id", "password": "dokter1234"})
+        cek("login dokter 200", r.status_code == 200, str(r.status_code))
+        r = c.post("/api/auth/register", json={"name": "Palsu", "email": "anindya@blume.id", "password": "rahasia123"})
+        cek("register email dokter -> 400", r.status_code == 400, str(r.status_code))
+        cek("detail 'Email sudah terdaftar'", r.json().get("detail") == "Email sudah terdaftar")
+        try:
+            import tempfile
+
+            from sqlalchemy import create_engine, func, select, text
+            from sqlalchemy.orm import Session as OrmSession
+
+            from app.migrations import ensure_columns
+            from app.models import Doctor, User
+            from app.seed import link_doctor_accounts
+
+            tmpdir = tempfile.mkdtemp()
+            eng = create_engine(f"sqlite:///{tmpdir}/lama.db")
+            with eng.begin() as conn:
+                conn.execute(text(
+                    "CREATE TABLE users (id VARCHAR(32) PRIMARY KEY, name VARCHAR(120), email VARCHAR(190),"
+                    " password_hash VARCHAR(255), avatar_url VARCHAR(500), phone VARCHAR(30), created_at DATETIME)"
+                ))
+                conn.execute(text(
+                    "CREATE TABLE doctors (id VARCHAR(32) PRIMARY KEY, name VARCHAR(120), email VARCHAR(190),"
+                    " avatar_url VARCHAR(500), specialization VARCHAR(120), hospital VARCHAR(190),"
+                    " rating FLOAT, is_online BOOLEAN, price INTEGER)"
+                ))
+                conn.execute(text(
+                    "CREATE TABLE appointments (id VARCHAR(32) PRIMARY KEY, user_id VARCHAR(32),"
+                    " doctor_id VARCHAR(32), starts_at DATETIME, note TEXT, status VARCHAR(12), created_at DATETIME)"
+                ))
+                conn.execute(text(
+                    "INSERT INTO users (id, name, email, password_hash) VALUES ('u1', 'Pasien', 'x@blume.id', 'h')"
+                ))
+                conn.execute(text(
+                    "INSERT INTO doctors (id, name, email, specialization, is_online)"
+                    " VALUES ('d1', 'dr. X', 'x@blume.id', 'Kulit', 1), ('d2', 'dr. Y', 'y@blume.id', 'Kulit', 1)"
+                ))
+            ensure_columns(eng)
+            ensure_columns(eng)  # kedua kali tanpa error
+            with eng.connect() as conn:
+                kol = {
+                    t: {row[1] for row in conn.execute(text(f"PRAGMA table_info({t})"))}
+                    for t in ("users", "doctors", "appointments")
+                }
+            cek("kolom users.role ada", "role" in kol["users"])
+            cek("kolom doctors.user_id ada", "user_id" in kol["doctors"])
+            cek("kolom appointments.detection_id ada", "detection_id" in kol["appointments"])
+            with OrmSession(eng) as s:
+                link_doctor_accounts(s)
+                pasien = s.get(User, "u1")
+                cek("pasien bentrok email tetap pasien", pasien.role == "patient", pasien.role)
+                cek("dokter bentrok dilewati", s.get(Doctor, "d1").user_id is None)
+                d2 = s.get(Doctor, "d2")
+                cek("dokter lain tertaut ke akun dokter", d2.user_id is not None and d2.user.role == "doctor")
+            eng.dispose()
+
+            with SessionLocal() as s:
+                link_doctor_accounts(s)
+                n = s.scalar(select(func.count()).select_from(User).where(User.role == "doctor"))
+                cek("seed idempoten: 5 akun dokter", n == 5, str(n))
+        except Exception as exc:  # noqa: BLE001
+            cek("migrasi & seed dokter", False, f"{type(exc).__name__}: {exc}")
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

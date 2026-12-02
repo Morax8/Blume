@@ -7,11 +7,18 @@ setiap startup (lihat lifespan di app/main.py).
 @format
 """
 
+import logging
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .models import Doctor, User
 from .security import hash_password
+
+logger = logging.getLogger("blume.seed")
+
+# Password demo semua akun dokter (dicatat di README).
+DOCTOR_PASSWORD = "dokter1234"
 
 # Lima dokter spesialis kulit Indonesia (data dummy untuk demo)
 DOCTORS: list[dict] = [
@@ -79,4 +86,37 @@ def seed(db: Session) -> None:
     if doctor_count == 0:
         db.add_all([Doctor(**data) for data in DOCTORS])
 
+    db.commit()
+    link_doctor_accounts(db)
+
+
+def link_doctor_accounts(db: Session) -> None:
+    """Buat akun login (role doctor) untuk dokter yang belum punya.
+
+    Idempoten per dokter: dokter yang sudah tertaut tidak disentuh (password
+    tidak di-reset). Bila email dokter sudah dipakai akun lain (mis. pasien
+    mendaftar sebelum fitur ini ada), dokter itu dilewati supaya akun pasien
+    tidak berubah jadi dokter.
+    """
+    doctors = db.scalars(
+        select(Doctor).where(Doctor.user_id.is_(None), Doctor.email.is_not(None))
+    ).all()
+    for doctor in doctors:
+        taken = db.scalar(select(User).where(User.email == doctor.email))
+        if taken is not None:
+            logger.warning(
+                "Akun dokter %s dilewati: email %s sudah dipakai akun lain",
+                doctor.name,
+                doctor.email,
+            )
+            continue
+        user = User(
+            role="doctor",
+            name=doctor.name,
+            email=doctor.email,
+            password_hash=hash_password(DOCTOR_PASSWORD),
+        )
+        db.add(user)
+        db.flush()
+        doctor.user_id = user.id
     db.commit()

@@ -36,7 +36,12 @@ class User(Base):
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # 'patient' (daftar sendiri) atau 'doctor' (dibuat seed, tertaut ke doctors.user_id)
+    role: Mapped[str] = mapped_column(String(10), default="patient", server_default="patient")
 
+    doctor_profile: Mapped["Doctor | None"] = relationship(
+        back_populates="user", uselist=False
+    )
     detections: Mapped[list["Detection"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
@@ -57,6 +62,12 @@ class Doctor(Base):
     rating: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_online: Mapped[bool] = mapped_column(Boolean, default=False)
     price: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Akun login dokter (users.role == 'doctor'); null bila belum punya akun.
+    user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id"), nullable=True, unique=True
+    )
+
+    user: Mapped["User | None"] = relationship(back_populates="doctor_profile")
 
 
 class Detection(Base):
@@ -125,6 +136,11 @@ class Appointment(Base):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(12), default="booked")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Hasil scan yang dilampirkan pasien (opsional); dikosongkan saat scan dihapus.
+    detection_id: Mapped[str | None] = mapped_column(
+        ForeignKey("detections.id"), nullable=True
+    )
 
     user: Mapped["User"] = relationship(back_populates="appointments")
     doctor: Mapped["Doctor"] = relationship()
+    detection: Mapped["Detection | None"] = relationship()
