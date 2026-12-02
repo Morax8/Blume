@@ -170,7 +170,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => navigation.navigate('ConsultationTab')}
           >
             <View style={styles.menuIcon}>
-              <Ionicons name='camera-outline' size={24} color={Colors.primary} />
+              <Ionicons name='chatbubble-ellipses-outline' size={24} color={Colors.primary} />
             </View>
             <Text style={styles.menuTitle}>Konsultasi</Text>
           </Pressable>
@@ -180,7 +180,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => navigation.navigate('ProfileTab')} // sementara profile dulu krn blm ada tab lokasi/klinik
           >
             <View style={styles.menuIcon}>
-              <Ionicons name='camera-outline' size={24} color={Colors.primary} />
+              <Ionicons name='medkit-outline' size={24} color={Colors.primary} />
             </View>
             <Text style={styles.menuTitle}>Pengobatan</Text>
           </Pressable>
@@ -190,7 +190,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             onPress={() => navigation.navigate('HistoryDetail', { detectionId: item.id })} // blm ada screen history
           >
             <View style={styles.menuIcon}>
-              <Ionicons name='camera-outline' size={24} color={Colors.primary} />
+              <Ionicons name='time-outline' size={24} color={Colors.primary} />
             </View>
             <Text style={styles.menuTitle}>Riawayat</Text>
           </Pressable>
