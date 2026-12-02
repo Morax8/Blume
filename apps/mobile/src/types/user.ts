@@ -12,6 +12,15 @@ export interface User {
   avatarUrl?: string | null;
   phone?: string | null;
   createdAt?: string;
+  /** 'patient' (default; sesi lama tanpa role juga dianggap pasien) atau 'doctor'. */
+  role?: 'patient' | 'doctor';
+  /** Id profil dokter untuk akun dokter; null untuk pasien. */
+  doctorId?: string | null;
+}
+
+/** True bila user login adalah akun dokter. */
+export function isDoctor(user: User | null | undefined): boolean {
+  return user?.role === 'doctor';
 }
 
 /** Data dokter (dipakai di DoctorList & ChatRoom). */
@@ -100,4 +109,46 @@ export interface Appointment {
   phase: AppointmentPhase;
   /** Jam server saat respons dibuat (ISO UTC). */
   serverNow: string;
+  /** Scan yang dilampirkan pasien (opsional). */
+  detection?: DetectionBrief | null;
+}
+
+/** Ringkasan scan yang dilampirkan ke booking. */
+export interface DetectionBrief {
+  id: string;
+  diseaseName: string;
+  /** 0..1 */
+  confidence: number;
+  imageUrl: string;
+}
+
+/** Ringkasan pasien (dilihat dokter). */
+export interface PatientBrief {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
+/** Booking dari sisi dokter. */
+export interface DoctorAppointment {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  phase: AppointmentPhase;
+  status: string;
+  note?: string | null;
+  serverNow: string;
+  patient: PatientBrief;
+  roomId?: string | null;
+  detection?: DetectionBrief | null;
+}
+
+/** Room chat dari sisi dokter, dengan booking acuan. */
+export interface DoctorRoom {
+  roomId: string;
+  patient: PatientBrief;
+  lastMessage?: string | null;
+  lastMessageAt?: string | null;
+  appointmentId?: string | null;
+  phase?: AppointmentPhase | null;
 }

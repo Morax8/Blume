@@ -21,6 +21,8 @@ export const appointmentService = {
     doctorId: string;
     startsAt: string;
     note?: string;
+    /** Scan milik pasien yang dilampirkan (opsional). */
+    detectionId?: string;
   }): Promise<Appointment> {
     const { data } = await api.post<Appointment>('/appointments', payload);
     return data;
