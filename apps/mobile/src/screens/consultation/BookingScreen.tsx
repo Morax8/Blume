@@ -14,6 +14,7 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { SubScreen } from '../../components/common/SubScreen';
+import { DayChips } from '../../components/consultation/DayChips';
 import { ScanAttachPicker } from '../../components/consultation/ScanAttachPicker';
 import { appointmentService } from '../../services/appointmentService';
 import { detectionService } from '../../services/detectionService';
@@ -151,24 +152,7 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
       <Text style={styles.doctorName}>{doctorName}</Text>
 
       <Text style={styles.sectionTitle}>Pilih tanggal</Text>
-      <View style={styles.dayRow}>
-        {days.map((day) => (
-          <Pressable
-            key={day.key}
-            onPress={() => pickDay(day.key)}
-            style={[styles.dayChip, day.key === dayKey && styles.chipSelected]}>
-            <Text style={[styles.dayWeekday, day.key === dayKey && styles.chipTextSelected]}>
-              {day.weekday}
-            </Text>
-            <Text style={[styles.dayNumber, day.key === dayKey && styles.chipTextSelected]}>
-              {day.day}
-            </Text>
-            <Text style={[styles.dayMonth, day.key === dayKey && styles.chipTextSelected]}>
-              {day.month}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <DayChips days={days} selectedKey={dayKey} onSelect={pickDay} />
 
       <Text style={styles.sectionTitle}>Pilih jam (WIB)</Text>
       {slotsLoading ? <LoadingSpinner /> : null}
@@ -258,37 +242,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     marginBottom: Spacing.sm,
   },
-  dayRow: {
-    flexDirection: 'row',
-    gap: Spacing.xs + 2,
-  },
-  dayChip: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.lg,
-    backgroundColor: Colors.surfaceMuted,
-  },
   chipSelected: {
     backgroundColor: Colors.successText,
   },
   chipTextSelected: {
     color: Colors.white,
-  },
-  dayWeekday: {
-    fontSize: FontSize.xs,
-    fontFamily: FontFamily.regular,
-    color: Colors.textSecondary,
-  },
-  dayNumber: {
-    fontSize: FontSize.md,
-    fontFamily: FontFamily.bold,
-    color: Colors.text,
-  },
-  dayMonth: {
-    fontSize: FontSize.xs,
-    fontFamily: FontFamily.regular,
-    color: Colors.textSecondary,
   },
   slotGrid: {
     flexDirection: 'row',

@@ -13,6 +13,8 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
+  /** Akun dokter (user.role === 'doctor'). */
+  Doctor: NavigatorScreenParams<DoctorTabParamList>;
 };
 
 /**
@@ -67,6 +69,25 @@ export type ProfileStackParamList = {
   PrivacySecurity: undefined;
   Help: undefined;
   About: undefined;
+};
+
+/** Bottom tabs akun dokter. */
+export type DoctorTabParamList = {
+  DoctorScheduleTab: NavigatorScreenParams<DoctorScheduleStackParamList> | undefined;
+  DoctorChatTab: NavigatorScreenParams<DoctorChatStackParamList> | undefined;
+  DoctorProfileTab: undefined;
+};
+
+export type DoctorScheduleStackParamList = {
+  DoctorSchedule: undefined;
+  DoctorScanDetail: { appointmentId: string };
+  DoctorChatRoom: { appointmentId: string; patientName: string };
+};
+
+export type DoctorChatStackParamList = {
+  DoctorChatList: undefined;
+  DoctorChatRoom: { appointmentId: string; patientName: string };
+  DoctorScanDetail: { appointmentId: string };
 };
 
 /**
