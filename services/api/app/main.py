@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .database import Base, SessionLocal, engine
 from .ml.inference import predictor
+from .models import Appointment
 from .routers import appointments, auth, chat, detection, doctors
 from .schemas import HealthOut
 from .seed import seed
@@ -37,6 +38,9 @@ logger = logging.getLogger("blume")
 async def lifespan(_: FastAPI):
     """Startup: buat tabel, isi seed data, dan (opsional) muat model ML."""
     Base.metadata.create_all(bind=engine)
+    # create_all tidak menambah indeks ke tabel yang sudah ada: buat bila belum ada.
+    for index in Appointment.__table__.indexes:
+        index.create(bind=engine, checkfirst=True)
     with SessionLocal() as db:
         seed(db)
     if settings.WARM_MODEL:
