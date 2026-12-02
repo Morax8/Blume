@@ -7,7 +7,6 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -23,7 +22,6 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { detectionService } from '../../services/detectionService';
-import { doctorService } from '../../services/doctorService';
 import { pesanError } from '../../utils/apiError';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '../../utils/constants';
 import { formatDate, formatConfidence } from '../../utils/formatters';
@@ -45,7 +43,6 @@ export const HistoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const [detail, setDetail] = useState<DetectionResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [consultLoading, setConsultLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,26 +72,9 @@ export const HistoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     };
   }, [detectionId]);
 
-  // Ambil dokter pertama lalu buka ChatRoom; kalau daftar kosong, buka
-  // DoctorList agar user bisa memilih sendiri.
-  const handleConsult = async (): Promise<void> => {
-    setConsultLoading(true);
-    try {
-      const doctors = await doctorService.getDoctors();
-      const first = doctors[0];
-      if (first) {
-        navigation.navigate('ConsultationTab', {
-          screen: 'ChatRoom',
-          params: { doctorId: first.id, doctorName: first.name },
-        });
-      } else {
-        navigation.navigate('ConsultationTab', { screen: 'DoctorList' });
-      }
-    } catch (err) {
-      Alert.alert('Konsultasi', pesanError(err));
-    } finally {
-      setConsultLoading(false);
-    }
+  // Konsultasi sekarang lewat booking: buka daftar dokter agar user memilih.
+  const handleConsult = (): void => {
+    navigation.navigate('ConsultationTab', { screen: 'DoctorList' });
   };
 
   // Shell design system: layar hijau + judul/back + sheet putih.
@@ -181,7 +161,6 @@ export const HistoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
       <Button
         title="Konsultasi ke Dokter"
         onPress={handleConsult}
-        loading={consultLoading}
         style={styles.consultButton}
       />
     </ScrollView>,

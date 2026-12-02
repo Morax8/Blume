@@ -191,9 +191,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
           <HomeDoctorCarousel
             doctors={doctors}
-            onChat={(doctor) =>
+            onBook={(doctor) =>
               navigation.navigate('ConsultationTab', {
-                screen: 'ChatRoom',
+                screen: 'Booking',
                 params: { doctorId: doctor.id, doctorName: doctor.name },
               })
             }
