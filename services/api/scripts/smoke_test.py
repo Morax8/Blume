@@ -841,6 +841,86 @@ def main() -> int:
                 db.query(Appointment).filter(Appointment.user_id.in_(ids28)).delete(synchronize_session=False)
                 db.commit()
 
+        # ── chat dua arah: dokter join & membalas saat sesi ──
+        print("\n[29] chat dokter: join, kirim saat sesi, akses dokter lain")
+        jam_asli29 = booking.now_utc
+        ids29: list[str] = []
+        sockets29: list = []
+
+        def socket29(tok: str):
+            cl = socketio.Client(logger=False, engineio_logger=False)
+            cl.connect(BASE, auth={"token": tok}, transports=["websocket"], wait_timeout=10)
+            sockets29.append(cl)
+            return cl
+
+        try:
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            HP29, uid29, _ = user_baru("Pasien Chat Dokter")
+            ids29.append(uid29)
+            anindya_id = dokter_anindya.get("id")
+            apt = "/api/appointments"
+            c.post(apt, headers=HP29, json={"doctorId": anindya_id, "startsAt": "2026-12-11T02:00:00Z"})
+            c.post(apt, headers=HP29, json={"doctorId": anindya_id, "startsAt": "2026-12-12T02:00:00Z"})
+            room29 = c.post("/api/chat/rooms", headers=HP29, json={"doctorId": anindya_id}).json().get("id")
+            rb = c.post("/api/auth/login", json={"email": "bagas@blume.id", "password": "dokter1234"}).json()
+            HB29 = {"Authorization": f"Bearer {rb.get('token')}"}
+
+            cl_d = socket29(HD["Authorization"].split(" ", 1)[1])
+            cl_p = socket29(HP29["Authorization"].split(" ", 1)[1])
+            cl_b = socket29(rb.get("token"))
+            diterima: list[dict] = []
+            cl_p.on("receiveMessage", lambda data: diterima.append(data))
+
+            ack = cl_d.call("sendMessage", {"roomId": room29, "content": "terlalu cepat"}, timeout=10)
+            cek("dokter sebelum sesi ditolak", (ack or {}).get("error") == "sesi_belum_dibuka_atau_selesai", str(ack))
+
+            booking.now_utc = lambda: datetime(2026, 12, 11, 2, 5, 0)  # sesi pertama
+            ack = cl_d.call("joinRoom", {"roomId": room29}, timeout=10)
+            cek("dokter joinRoom ok", (ack or {}).get("ok") is True, str(ack))
+            cl_p.call("joinRoom", {"roomId": room29}, timeout=10)
+            cl_p.call("sendMessage", {"roomId": room29, "content": "halo dok"}, timeout=10)
+            ack = cl_d.call("sendMessage", {"roomId": room29, "content": "halo dari dokter"}, timeout=10)
+            cek("dokter kirim di dalam sesi ok", (ack or {}).get("ok") is True, str(ack))
+            for _ in range(30):
+                if any(m.get("content") == "halo dari dokter" for m in diterima):
+                    break
+                time.sleep(0.1)
+            dari_dokter = next((m for m in diterima if m.get("content") == "halo dari dokter"), {})
+            cek("pasien menerima pesan dokter", bool(dari_dokter))
+            cek("senderId = id akun dokter", dari_dokter.get("senderId") == du.get("id"), str(dari_dokter.get("senderId")))
+
+            ack = cl_b.call("joinRoom", {"roomId": room29}, timeout=10)
+            cek("dokter lain joinRoom ditolak", (ack or {}).get("error") == "room_tidak_valid", str(ack))
+            ack = cl_b.call("sendMessage", {"roomId": room29, "content": "nyelonong"}, timeout=10)
+            cek("dokter lain sendMessage ditolak", (ack or {}).get("error") == "room_tidak_valid", str(ack))
+            r = c.get(f"/api/chat/{room29}/messages", headers=HB29)
+            cek("dokter lain GET messages -> 404", r.status_code == 404, str(r.status_code))
+
+            booking.now_utc = lambda: datetime(2026, 12, 11, 2, 31, 0)  # sesi pertama selesai
+            ack = cl_d.call("sendMessage", {"roomId": room29, "content": "telat"}, timeout=10)
+            cek("dokter setelah sesi ditolak", (ack or {}).get("ok") is False, str(ack))
+
+            booking.now_utc = lambda: datetime(2026, 12, 12, 2, 5, 0)  # sesi kedua aktif
+            ack = cl_d.call("sendMessage", {"roomId": room29, "content": "sesi kedua"}, timeout=10)
+            cek("dokter kirim di sesi kedua ok", (ack or {}).get("ok") is True, str(ack))
+
+            r = c.get(f"/api/chat/{room29}/messages", headers=HD)
+            isi = [m["content"] for m in r.json()] if r.status_code == 200 else []
+            cek("dokter GET messages 200", r.status_code == 200, str(r.status_code))
+            cek("riwayat memuat pesan dua arah", isi == ["halo dok", "halo dari dokter", "sesi kedua"], str(isi))
+        except Exception as exc:  # noqa: BLE001
+            cek("chat dokter", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli29
+            for cl in sockets29:
+                try:
+                    cl.disconnect()
+                except Exception:  # noqa: BLE001
+                    pass
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(ids29)).delete(synchronize_session=False)
+                db.commit()
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

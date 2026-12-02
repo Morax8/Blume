@@ -23,7 +23,7 @@ import socketio
 
 from . import booking, schemas
 from .database import SessionLocal
-from .models import ChatRoom, Message
+from .models import ChatRoom, Message, User
 from .security import decode_access_token
 
 logger = logging.getLogger("blume.socket")
@@ -50,7 +50,23 @@ async def connect(sid: str, environ: dict, auth: dict | None):
         logger.warning("Koneksi socket ditolak (token invalid): sid=%s", sid)
         return False
 
-    await sio.save_session(sid, {"user_id": user_id})
+    # Role dan id profil dokter dibaca sekali saat connect (akses room dua arah).
+    db = SessionLocal()
+    try:
+        user = db.get(User, user_id)
+        if user is None:
+            logger.warning("Koneksi socket ditolak (user tidak ada): sid=%s", sid)
+            return False
+        doctor = user.doctor_profile if user.role == "doctor" else None
+        session = {
+            "user_id": user_id,
+            "role": user.role,
+            "doctor_id": doctor.id if doctor else None,
+        }
+    finally:
+        db.close()
+
+    await sio.save_session(sid, session)
     logger.info("Socket terhubung: sid=%s user=%s", sid, user_id)
 
 
@@ -61,23 +77,31 @@ def _fail(code: str) -> dict:
     return {"ok": False, "error": code}
 
 
-async def _user_id(sid: str) -> str | None:
-    session = await sio.get_session(sid)
-    return session.get("user_id") if session else None
+async def _session(sid: str) -> dict:
+    return await sio.get_session(sid) or {}
+
+
+def _can_access(room: ChatRoom | None, session: dict) -> bool:
+    """Pasien pemilik room, atau dokter yang menjadi lawan bicara room."""
+    if room is None or not session.get("user_id"):
+        return False
+    if session.get("role") == "doctor":
+        return session.get("doctor_id") is not None and room.doctor_id == session["doctor_id"]
+    return room.user_id == session["user_id"]
 
 
 @sio.on("joinRoom")
 async def join_room(sid: str, data):
-    """Masuk ke room chat; hanya pemilik room. Ack: {ok} / {ok:false, error}."""
-    user_id = await _user_id(sid)
+    """Masuk ke room chat; hanya pasien pemilik room atau dokternya.
+    Ack: {ok} / {ok:false, error}."""
+    session = await _session(sid)
     room_id = data.get("roomId") if isinstance(data, dict) else None
-    if not user_id or not room_id:
+    if not session.get("user_id") or not room_id:
         return _fail("room_tidak_valid")
 
     db = SessionLocal()
     try:
-        room = db.get(ChatRoom, room_id)
-        if room is None or room.user_id != user_id:
+        if not _can_access(db.get(ChatRoom, room_id), session):
             return _fail("room_tidak_valid")
     finally:
         db.close()
@@ -100,9 +124,11 @@ async def leave_room(sid: str, data):
 
 @sio.on("sendMessage")
 async def send_message(sid: str, data):
-    """Simpan pesan lalu broadcast 'receiveMessage'; hanya pemilik room dan
-    hanya saat sesi booking berlangsung. Ack: {ok} / {ok:false, error}."""
-    user_id = await _user_id(sid)
+    """Simpan pesan lalu broadcast 'receiveMessage'; hanya pasien pemilik room
+    atau dokternya, dan hanya saat sesi booking berlangsung.
+    Ack: {ok} / {ok:false, error}."""
+    session = await _session(sid)
+    user_id = session.get("user_id")
     if not user_id or not isinstance(data, dict):
         return _fail("room_tidak_valid")
 
@@ -118,9 +144,9 @@ async def send_message(sid: str, data):
     db = SessionLocal()
     try:
         room = db.get(ChatRoom, room_id)
-        if room is None or room.user_id != user_id:
+        if not _can_access(room, session):
             return _fail("room_tidak_valid")
-        if booking.active_appointment(db, user_id, room.doctor_id, booking.now_utc()) is None:
+        if booking.active_appointment(db, room.user_id, room.doctor_id, booking.now_utc()) is None:
             return _fail("sesi_belum_dibuka_atau_selesai")
 
         message = Message(room_id=room_id, sender_id=user_id, content=content)
