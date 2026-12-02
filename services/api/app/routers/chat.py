@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import schemas
+from .. import booking, schemas
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import ChatRoom, Doctor, Message, User
@@ -47,6 +47,8 @@ def create_room(
     doctor = db.get(Doctor, payload.doctorId)
     if doctor is None:
         raise HTTPException(status_code=404, detail="Dokter tidak ditemukan")
+    if not booking.has_booking(db, current_user.id, payload.doctorId):
+        raise HTTPException(status_code=403, detail="Booking dulu untuk konsultasi")
 
     room = db.scalar(
         select(ChatRoom).where(

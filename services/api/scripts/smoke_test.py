@@ -176,6 +176,20 @@ def main() -> int:
             r = c.get(f"/api/detection/{det_id}", headers=H)
             cek("status 200", r.status_code == 200, str(r.status_code))
 
+        # ── chat butuh booking: pesan slot lalu masuk jendela sesi ──
+        jam_asli_chat = booking.now_utc
+        appt_chat_id = None
+        if docs:
+            booking.now_utc = lambda: datetime(2026, 12, 14, 3, 0, 0)
+            r = c.post(
+                "/api/appointments",
+                headers=H,
+                json={"doctorId": docs[0]["id"], "startsAt": "2026-12-15T02:00:00Z"},
+            )
+            appt_chat_id = r.json().get("id") if r.status_code == 201 else None
+            cek("booking untuk chat -> 201", r.status_code == 201, str(r.status_code))
+            booking.now_utc = lambda: datetime(2026, 12, 15, 2, 5, 0)  # di dalam sesi
+
         # ── chat ──
         print("\n[15] POST /api/chat/rooms")
         room_id = None
@@ -210,7 +224,8 @@ def main() -> int:
             if room_id:
                 sio.emit("joinRoom", {"roomId": room_id})
                 time.sleep(0.4)
-                sio.emit("sendMessage", {"roomId": room_id, "content": "halo dokter"})
+                ack = sio.call("sendMessage", {"roomId": room_id, "content": "halo dokter"}, timeout=10)
+                cek("ack ok", isinstance(ack, dict) and ack.get("ok") is True, str(ack))
                 ketemu = event.wait(timeout=10)
                 cek("receiveMessage diterima", ketemu)
                 if ketemu:
@@ -221,6 +236,14 @@ def main() -> int:
             sio.disconnect()
         except Exception as exc:  # noqa: BLE001
             cek("socket", False, f"{type(exc).__name__}: {exc}")
+
+        booking.now_utc = jam_asli_chat
+        if appt_chat_id:
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.id == appt_chat_id).delete(
+                    synchronize_session=False
+                )
+                db.commit()
 
         # ── cleanup ──
         print("\n[18] DELETE /api/detection/{id}")
@@ -283,7 +306,6 @@ def main() -> int:
 
         # ── hapus riwayat scan + hapus akun ──
         print("\n[20] DELETE /api/detection & DELETE /api/auth/account")
-        from app.database import SessionLocal  # noqa: E402
         from app.models import ChatRoom, Message  # noqa: E402
 
         def user_baru(nama: str) -> tuple[dict, str, str]:
@@ -318,6 +340,9 @@ def main() -> int:
         r = c.post("/api/auth/avatar", headers=HA, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
         avatar_a = r.json().get("avatarUrl")
         dokter = c.get("/api/doctors", headers=HA).json()[0]["id"]
+        with SessionLocal() as s:  # room butuh booking; terhapus bersama akun A
+            s.add(Appointment(user_id=uid_a, doctor_id=dokter, starts_at=datetime(2031, 1, 1, 2, 0)))
+            s.commit()
         room_a = c.post("/api/chat/rooms", headers=HA, json={"doctorId": dokter}).json()["id"]
         with SessionLocal() as s:
             s.add(Message(room_id=room_a, sender_id=uid_a, content="halo"))
@@ -479,6 +504,105 @@ def main() -> int:
             booking.now_utc = jam_asli
             with SessionLocal() as db:
                 db.query(Appointment).filter(Appointment.user_id.in_(user_ids)).delete(
+                    synchronize_session=False
+                )
+                db.commit()
+
+        # ── chat dijaga booking ──
+        print("\n[24] chat: booking, kepemilikan room, jendela sesi")
+        jam_asli24 = booking.now_utc
+        ids24: list[str] = []
+        sockets24: list = []
+
+        def socket_user(token_user: str):
+            cl = socketio.Client(logger=False, engineio_logger=False)
+            cl.connect(BASE, auth={"token": token_user}, transports=["websocket"], wait_timeout=10)
+            sockets24.append(cl)
+            return cl
+
+        def token_of(h: dict) -> str:
+            return h["Authorization"].split(" ", 1)[1]
+
+        slot_c = "2026-12-12T02:00:00Z"  # Sabtu 09:00-09:30 WIB
+        try:
+            HC, uidc, _ = user_baru("Chat Pemilik")
+            HX, uidx, _ = user_baru("Chat Penyerang")
+            HN, uidn, _ = user_baru("Chat Tanpa Booking")
+            ids24 += [uidc, uidx, uidn]
+            rooms = "/api/chat/rooms"
+
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            r = c.post(rooms, headers=HN, json={"doctorId": dokter_id})
+            cek("room tanpa booking -> 403", r.status_code == 403, str(r.status_code))
+            cek("detail 'Booking dulu untuk konsultasi'", r.json().get("detail") == "Booking dulu untuk konsultasi")
+
+            r = c.post("/api/appointments", headers=HC, json={"doctorId": dokter_id, "startsAt": slot_c})
+            cek("booking pemilik 201", r.status_code == 201, str(r.status_code))
+            r = c.post(rooms, headers=HC, json={"doctorId": dokter_id})
+            cek("room dengan booking -> 200", r.status_code == 200, str(r.status_code))
+            room_c = r.json().get("id")
+
+            # penyerang punya booking sendiri (dokter lain) tapi bukan pemilik room
+            doktor_lain = c.get("/api/doctors", headers=HX).json()[1]["id"]
+            c.post("/api/appointments", headers=HX, json={"doctorId": doktor_lain, "startsAt": slot_c})
+
+            cl_c = socket_user(token_of(HC))
+            cl_x = socket_user(token_of(HX))
+
+            # sebelum sesi
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "terlalu cepat"}, timeout=10)
+            cek("sebelum sesi ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            cek("kode sebelum sesi", (ack or {}).get("error") == "sesi_belum_dibuka_atau_selesai", str(ack))
+
+            # di dalam sesi
+            booking.now_utc = lambda: datetime(2026, 12, 12, 2, 5, 0)
+            ack = cl_x.call("joinRoom", {"roomId": room_c}, timeout=10)
+            cek("penyerang joinRoom ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            ack = cl_x.call("sendMessage", {"roomId": room_c, "content": "nyelonong"}, timeout=10)
+            cek("penyerang sendMessage ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            r = c.get(f"/api/chat/{room_c}/messages", headers=HX)
+            cek("penyerang GET messages -> 404", r.status_code == 404, str(r.status_code))
+
+            ack = cl_c.call("joinRoom", {"roomId": room_c}, timeout=10)
+            cek("pemilik joinRoom ok", isinstance(ack, dict) and ack.get("ok") is True, str(ack))
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "halo dok"}, timeout=10)
+            cek("pemilik kirim di dalam sesi ok", isinstance(ack, dict) and ack.get("ok") is True, str(ack))
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "x" * 2001}, timeout=10)
+            cek("2001 karakter ditolak", (ack or {}).get("error") == "pesan_terlalu_panjang", str(ack))
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "   "}, timeout=10)
+            cek("pesan kosong ditolak", (ack or {}).get("error") == "pesan_kosong", str(ack))
+
+            # setelah sesi
+            booking.now_utc = lambda: datetime(2026, 12, 12, 2, 31, 0)
+            ack = cl_c.call("sendMessage", {"roomId": room_c, "content": "telat"}, timeout=10)
+            cek("setelah sesi ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+            msgs = c.get(f"/api/chat/{room_c}/messages", headers=HC).json()
+            cek("hanya pesan sesi yang tersimpan", [m["content"] for m in msgs] == ["halo dok"], str(msgs))
+
+            # booking dibatalkan -> chat ditolak
+            HW, uidw, _ = user_baru("Chat Batal")
+            ids24.append(uidw)
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            r = c.post("/api/appointments", headers=HW, json={"doctorId": dokter_id, "startsAt": "2026-12-12T03:00:00Z"})
+            appt_w = r.json().get("id")
+            room_w = c.post(rooms, headers=HW, json={"doctorId": dokter_id}).json().get("id")
+            c.delete(f"/api/appointments/{appt_w}", headers=HW)
+            booking.now_utc = lambda: datetime(2026, 12, 12, 3, 5, 0)
+            cl_w = socket_user(token_of(HW))
+            cl_w.call("joinRoom", {"roomId": room_w}, timeout=10)
+            ack = cl_w.call("sendMessage", {"roomId": room_w, "content": "batal"}, timeout=10)
+            cek("booking dibatalkan -> ditolak", isinstance(ack, dict) and ack.get("ok") is False, str(ack))
+        except Exception as exc:  # noqa: BLE001
+            cek("chat gating", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli24
+            for cl in sockets24:
+                try:
+                    cl.disconnect()
+                except Exception:  # noqa: BLE001
+                    pass
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(ids24)).delete(
                     synchronize_session=False
                 )
                 db.commit()

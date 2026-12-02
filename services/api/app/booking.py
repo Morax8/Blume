@@ -10,6 +10,11 @@ smoke test bisa mem-patch-nya.
 
 from datetime import date, datetime, timedelta, timezone
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .models import Appointment
+
 SLOT_MINUTES = 30
 WIB_OFFSET = timedelta(hours=7)  # Asia/Jakarta, tanpa DST
 FIRST_SLOT_HOUR = 9  # slot pertama 09:00 WIB
@@ -64,3 +69,33 @@ def phase_of(starts_at: datetime, status: str, now: datetime) -> str:
     if now < ends_at(starts_at):
         return "active"
     return "finished"
+
+
+def has_booking(db: Session, user_id: str, doctor_id: str) -> bool:
+    """True bila user punya booking (belum dibatalkan) dengan dokter ini."""
+    return (
+        db.scalar(
+            select(Appointment.id).where(
+                Appointment.user_id == user_id,
+                Appointment.doctor_id == doctor_id,
+                Appointment.status == "booked",
+            )
+        )
+        is not None
+    )
+
+
+def active_appointment(
+    db: Session, user_id: str, doctor_id: str, now: datetime
+) -> Appointment | None:
+    """Booking yang sedang berlangsung (starts_at <= now < ends_at), atau None."""
+    window_start = now - timedelta(minutes=SLOT_MINUTES)
+    return db.scalar(
+        select(Appointment).where(
+            Appointment.user_id == user_id,
+            Appointment.doctor_id == doctor_id,
+            Appointment.status == "booked",
+            Appointment.starts_at <= now,
+            Appointment.starts_at > window_start,
+        )
+    )
