@@ -43,6 +43,23 @@ type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList>
 >;
 
+const SectionHeader: React.FC<{ title: string; onSeeAll: () => void }> = ({
+  title,
+  onSeeAll,
+}) => (
+  <View
+    style={{ 
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+     }}>
+    <Text style={styles.sectionTitle}>{title}</Text>
+    <Pressable onPress={onSeeAll} hitSlop={8}>
+      <Text style={styles.seeAll}>Lihat semua</Text>
+    </Pressable>
+  </View>
+)
+
 type MenuTab = {
   id: string;
   title: string;
@@ -227,7 +244,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           </Pressable>
         </View>
 
-        <Text style={styles.sectionTitle}>Deteksi Terakhir</Text>
+        {/* <Text style={styles.sectionTitle}>Deteksi Terakhir</Text> */}
+        <SectionHeader
+          title="Deteksi Terakhir"
+          onSeeAll={() => navigation.navigate('HistoryTab')}
+        />
 
         {/* {loading ? (
           <LoadingSpinner />
@@ -264,11 +285,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
                 </Text>
               </View>
             ) : null}
-            {history.slice(0, 3).map((item) => renderItem({ item }))}
+            {history.slice(0, 2).map((item) => renderItem({ item }))}
           </View>
         )}
 
-        <Text style={styles.sectionTitle}>Obrolan Terakhir</Text>
+        {/* <Text style={styles.sectionTitle}>Obrolan Terakhir</Text>
         {chats.length === 0 ? (
           <Text style={styles.emptyText}>Belum ada obrolan dengan dokter.</Text>
         ) : (
@@ -284,6 +305,29 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               }
             />
           ))
+        )} */}
+
+        <SectionHeader
+          title="Obrolan Terakhir"
+          onSeeAll={() => navigation.navigate('ConsultationTab')}
+        />
+        {chats.length === 0 ? (
+          <Text style={styles.emptyText}>Belum ada obrolan dengan dokter.</Text>
+        ) : (
+          <View>
+            {chats.slice(0, 2).map((chat) => (
+              <ChatPreviewCard
+                key={chat.id}
+                item={chat}
+                onPress={() =>
+                  navigation.navigate('ConsultationTab', {
+                    screen: 'ChatRoom',
+                    params: { doctorId: chat.doctorId, doctorName: chat.doctorName },
+                  })
+                }
+              />
+            ))}
+          </View>
         )}
 
       </ScrollView>
@@ -335,6 +379,16 @@ const styles = StyleSheet.create({
     paddingTop: 50,
     paddingBottom: 80,
     gap: 25,
+  },
+  SectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  seeAll: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.medium,
+    color: Colors.primary,
   },
   sectionTitle: {
     fontSize: FontSize.lg,

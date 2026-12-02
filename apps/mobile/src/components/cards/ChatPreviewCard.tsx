@@ -1,7 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
+import { Card } from '../common/Card';
+import { BorderRadius, Colors, FontFamily, Shadows, Spacing } from '../../utils/constants';
+import { formatChatTime } from '../../utils/formatters';
 import type { ChatPreviewItem } from '../../types/user';
 
 type Props = {
@@ -10,51 +12,61 @@ type Props = {
 };
 
 export const ChatPreviewCard: React.FC<Props> = ({ item, onPress }) => (
-  <Pressable style={styles.card} onPress={onPress}>
-    <View style={styles.avatar}>
-      <Ionicons name="person-outline" size={22} color={Colors.primary} />
+  <Card onPress={onPress} radius={32} style={styles.card}>
+    <View style={styles.row}>
+      <View style={styles.avatar}>
+        <Ionicons name="person-outline" size={22} color={Colors.primary} />
+      </View>
+
+      <View style={styles.info}>
+        <Text style={styles.name} numberOfLines={1}>
+          {item.doctorName}
+        </Text>
+        <Text style={styles.message} numberOfLines={1}>
+          {item.lastMessage}
+        </Text>
+      </View>
+
+      <Text style={styles.time}>{formatChatTime(item.lastMessageAt)}</Text>
     </View>
-    <View style={styles.textWrap}>
-      <Text style={styles.name} numberOfLines={1}>
-        {item.doctorName}
-      </Text>
-      <Text style={styles.message} numberOfLines={1}>
-        {item.lastMessage}
-      </Text>
-    </View>
-  </Pressable>
+  </Card>
 );
 
 const styles = StyleSheet.create({
   card: {
+    marginBottom: Spacing.md,
+    ...Shadows.soft,
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.offWhite,
-    borderRadius: 16,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.sheet,
+    width: 56,
+    height: 56,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: Spacing.md,
   },
-  textWrap: {
+  info: {
     flex: 1,
+    marginHorizontal: Spacing.md,
   },
   name: {
-    fontSize: FontSize.sm,
-    fontFamily: FontFamily.bold,
+    fontSize: 20,
+    fontFamily: FontFamily.semiBold,
     color: Colors.text,
   },
   message: {
-    fontSize: FontSize.sm,
-    fontFamily: FontFamily.regular,
-    color: Colors.textSecondary,
-    marginTop: 2,
+    fontSize: 12,
+    fontFamily: FontFamily.medium,
+    color: Colors.textMeta,
+    marginTop: 4,
+  },
+  time: {
+    fontSize: 11,
+    fontFamily: FontFamily.medium,
+    color: Colors.textMeta,
   },
 });
