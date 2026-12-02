@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
+import time
 
 import modal
 
@@ -26,8 +28,13 @@ import modal
 APP_DIR = "/root/app"
 MODEL_DIR = "/root/models"
 MODEL_FILE = "best_skindex_v5_320.pt"
+DATA_DIR = "/data"  # disk persisten: blume.db + uploads
 
 app = modal.App("blume-backend")
+
+# Volume = disk yang bertahan setelah container mati.
+# Tanpa ini, SQLite & file upload hilang tiap container di-scale-down.
+data_volume = modal.Volume.from_name("blume-data", create_if_missing=True)
 
 # ── Image: CPU-only torch, sisanya dari requirements.txt ──
 image = (
@@ -66,8 +73,16 @@ image = (
     secrets=[modal.Secret.from_name("blume-secrets")],
     cpu=2.0,
     memory=6144,
-    scaledown_window=15,
+    # PENTING untuk SQLite: hanya boleh ada SATU penulis.
+    # Kalau >1 container, tiap container menulis ke Volume yang sama dan
+    # SQLite bisa korup (file locking di network FS tidak bisa diandalkan
+    # untuk multi-writer). Satu container cukup untuk beban demo/kuliah.
+    max_containers=1,
+    # Jangan terlalu pendek: tiap jeda >window, request berikutnya kena
+    # cold start ~10 detik. 5 menit masih sangat murah karena CPU idle.
+    scaledown_window=300,
     timeout=600,
+    volumes={DATA_DIR: data_volume},
 )
 @modal.asgi_app()
 def api():
@@ -84,14 +99,28 @@ def api():
         # Biar errornya jelas di log, bukan jatuh ke mode demo tanpa sebab.
         print(f"[blume] PERINGATAN: model tidak ditemukan di {model_path}", flush=True)
 
-    # Upload & DB relatif terhadap /root/app (sudah chdir).
-    os.environ.setdefault("UPLOAD_DIR", "./uploads")
+    # DB & upload pindah ke Volume supaya tidak hilang saat container mati.
+    # 4 slash = path absolut (sqlite:////data/blume.db -> /data/blume.db).
+    os.environ["DATABASE_URL"] = f"sqlite:///{DATA_DIR}/blume.db"
+    os.environ["UPLOAD_DIR"] = f"{DATA_DIR}/uploads"
+
+    # Volume bersifat copy-on-write: perubahan baru benar-benar tersimpan
+    # setelah commit(). Tanpa loop ini, data bisa hilang saat container mati.
+    def _commit_berkala() -> None:
+        while True:
+            time.sleep(10)
+            try:
+                data_volume.commit()
+            except Exception as exc:  # noqa: BLE001
+                print(f"[blume] commit volume gagal: {exc}", flush=True)
+
+    threading.Thread(target=_commit_berkala, daemon=True, name="volume-commit").start()
 
     from app.main import app as asgi_app  # noqa: PLC0415
 
     print(
         f"[blume] ASGI siap | MODEL_PATH={model_path} | "
-        f"DATABASE_URL={os.environ.get('DATABASE_URL', '(default)')}",
+        f"DATABASE_URL={os.environ['DATABASE_URL']}",
         flush=True,
     )
     return asgi_app

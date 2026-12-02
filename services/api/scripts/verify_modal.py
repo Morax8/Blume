@@ -59,7 +59,9 @@ def main() -> int:
     print("=" * 62)
 
     t0 = time.perf_counter()
-    with httpx.Client(base_url=BASE, timeout=180) as c:
+    # Modal kadang menjawab 303 (redirect ke URL regional) saat container
+    # baru transisi. Ikuti redirect supaya tidak jadi kegagalan palsu.
+    with httpx.Client(base_url=BASE, timeout=180, follow_redirects=True) as c:
         # 1. health (request pertama = cold start kalau container tidur)
         print("\n[1] GET /health  (cold start kalau container baru bangun)")
         r = c.get("/health")
@@ -128,6 +130,17 @@ def main() -> int:
         if socketio is None:
             cek("socketio terinstall", False, "pip install python-socketio")
         elif docs:
+            # Urutan sama dengan aplikasi: room dibuat lewat HTTP DULU, baru
+            # koneksi socket dibuka. Membuka socket lebih dulu lalu memanggil
+            # HTTP dapat menggantung di Modal.
+            room = c.post("/api/chat/rooms", headers=H, json={"doctorId": docs[0]["id"]}, timeout=45)
+            room_id = room.json().get("id") if room.status_code in (200, 201) else None
+            cek(
+                "room dibuat",
+                bool(room_id),
+                str(room_id) if room_id else f"HTTP {room.status_code}: {room.text[:200]}",
+            )
+
             sio = socketio.Client()
             diterima: list[dict] = []
             ev = threading.Event()
@@ -138,11 +151,8 @@ def main() -> int:
                 ev.set()
 
             try:
-                sio.connect(BASE, auth={"token": token}, transports=["websocket"], wait_timeout=60)
+                sio.connect(BASE, auth={"token": token}, transports=["websocket"], wait_timeout=45)
                 cek("connect", sio.connected)
-                room = c.post("/api/chat/rooms", headers=H, json={"doctorId": docs[0]["id"]})
-                room_id = room.json().get("id") if room.status_code in (200, 201) else None
-                cek("room dibuat", bool(room_id), str(room_id))
                 if room_id:
                     sio.emit("joinRoom", {"roomId": room_id})
                     time.sleep(1)
