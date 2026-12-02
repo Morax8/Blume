@@ -13,6 +13,8 @@ import io
 import sys
 import threading
 import time
+from datetime import timedelta
+from pathlib import Path
 
 import httpx
 from PIL import Image, ImageDraw
@@ -21,6 +23,13 @@ try:
     import socketio
 except ImportError:
     socketio = None
+
+# Aturan booking backend dipakai untuk mencari slot praktik yang valid.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from app import booking as bk
+except Exception:  # noqa: BLE001
+    bk = None
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "").rstrip("/")
 lolos = gagal = 0
@@ -47,6 +56,23 @@ def foto() -> bytes:
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=92)
     return buf.getvalue()
+
+
+def cari_slot():
+    """Slot praktik valid berikutnya, memakai aturan booking backend sendiri.
+
+    Dipakai karena chat dijaga booking: room butuh booking, dan pesan hanya
+    bisa dikirim selama sesi berlangsung.
+    """
+    if bk is None:
+        return None
+    now = bk.now_utc()
+    for hari in range(7):
+        day = bk.today_wib(now) + timedelta(days=hari)
+        for slot in bk.wib_day_slots(day):
+            if bk.slot_error(slot, now) is None:
+                return slot
+    return None
 
 
 def main() -> int:
@@ -125,29 +151,43 @@ def main() -> int:
             f"{len(docs) if isinstance(docs, list) else '?'} item",
         )
 
-        # 7. socket
-        print("\n[7] SOCKET connect + joinRoom + sendMessage")
+        # 7. booking -> room -> socket
+        # Aturan baru backend: room butuh booking, pesan butuh sesi aktif.
+        print("\n[7] BOOKING + SOCKET (chat dijaga sesi konsultasi)")
         if socketio is None:
             cek("socketio terinstall", False, "pip install python-socketio")
         elif docs:
-            # Urutan sama dengan aplikasi: room dibuat lewat HTTP DULU, baru
-            # koneksi socket dibuka. Membuka socket lebih dulu lalu memanggil
-            # HTTP dapat menggantung di Modal.
-            room = c.post("/api/chat/rooms", headers=H, json={"doctorId": docs[0]["id"]}, timeout=45)
+            doctor_id = docs[0]["id"]
+            slot = cari_slot()
+            cek("slot praktik ditemukan", slot is not None, str(slot))
+
+            appt_id = None
+            if slot:
+                r = c.post(
+                    "/api/appointments",
+                    headers=H,
+                    json={"doctorId": doctor_id, "startsAt": slot.isoformat() + "Z", "note": "tes otomatis"},
+                    timeout=45,
+                )
+                # 409 = slot sudah terpakai tes sebelumnya; tetap bisa lanjut.
+                cek("booking dibuat", r.status_code in (201, 409), f"{r.status_code} {r.text[:140]}")
+                if r.status_code == 201:
+                    appt_id = r.json().get("id")
+
+            # Tanpa booking, endpoint ini menolak dengan 403 "Booking dulu".
+            room = c.post("/api/chat/rooms", headers=H, json={"doctorId": doctor_id}, timeout=45)
             room_id = room.json().get("id") if room.status_code in (200, 201) else None
             cek(
-                "room dibuat",
+                "room dibuat setelah booking",
                 bool(room_id),
-                str(room_id) if room_id else f"HTTP {room.status_code}: {room.text[:200]}",
+                str(room_id) if room_id else f"HTTP {room.status_code}: {room.text[:160]}",
             )
 
             sio = socketio.Client()
-            diterima: list[dict] = []
             ev = threading.Event()
 
             @sio.on("receiveMessage")
             def _r(data):  # noqa: ANN001
-                diterima.append(data)
                 ev.set()
 
             try:
@@ -156,11 +196,32 @@ def main() -> int:
                 if room_id:
                     sio.emit("joinRoom", {"roomId": room_id})
                     time.sleep(1)
-                    sio.emit("sendMessage", {"roomId": room_id, "content": "tes modal"})
-                    cek("receiveMessage", ev.wait(timeout=30))
+                    ack = sio.call(
+                        "sendMessage", {"roomId": room_id, "content": "tes modal"}, timeout=30
+                    )
+                    sesi_aktif = (
+                        slot is not None
+                        and bk is not None
+                        and slot <= bk.now_utc() < slot + timedelta(minutes=30)
+                    )
+                    if sesi_aktif:
+                        cek("receiveMessage", ev.wait(timeout=30))
+                    else:
+                        # Slot baru selalu di masa depan, jadi di luar sesi.
+                        # Penolakan di sini adalah perilaku yang BENAR.
+                        cek(
+                            "pesan ditolak di luar sesi (aturan booking)",
+                            isinstance(ack, dict) and ack.get("ok") is False,
+                            str(ack),
+                        )
                 sio.disconnect()
             except Exception as exc:  # noqa: BLE001
                 cek("socket", False, f"{type(exc).__name__}: {exc}")
+
+            # Bersihkan booking buatan tes supaya slot tidak penuh.
+            if appt_id:
+                d = c.delete(f"/api/appointments/{appt_id}", headers=H, timeout=30)
+                cek("booking tes dibatalkan", d.status_code in (200, 204), str(d.status_code))
 
     print("\n" + "=" * 62)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
