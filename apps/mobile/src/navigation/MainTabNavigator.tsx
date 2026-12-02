@@ -102,6 +102,12 @@ export const MainTabNavigator: React.FC = () => (
       component={HomeStackNavigator}
       options={{ title: 'Home' }}
     />
+    {/* utk menu lokasi/klinik */}
+    {/* <Tab.Screen
+      name="ScanTab"
+      component={ClinicStackNavigator}
+      options={{ title: 'Clinic' }}
+    /> */}
     <Tab.Screen
       name="ScanTab"
       component={ScanStackNavigator}

@@ -7,7 +7,9 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
   BackHandler,
+  FlatList,
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -38,6 +40,13 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<HomeStackParamList, 'Home'>,
   BottomTabScreenProps<MainTabParamList>
 >;
+
+type MenuTab = {
+  id: string;
+  title: string;
+  icon: string;
+  onPress: () => void;
+};
 
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const user = useAuthStore((state) => state.user);
@@ -81,6 +90,15 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     }, []),
   );
 
+  const menuTabs: MenuTab[] = [
+    {
+      id: 'scan',
+      title: 'AI Scan',
+      icon: 'camera-outline',
+      onPress: () => navigation.navigate('ScanTab')
+    }
+  ]
+
   const fetchHistory = useCallback(async (): Promise<void> => {
     setError(null);
     try {
@@ -123,17 +141,61 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           Halo, {user?.name ?? 'Sahabat Sehat'}{' '}
           <Ionicons name="heart" size={22} color={Colors.pink} />
         </Text>
-        <View style={styles.logoBadge}>
+        {/* <View style={styles.logoBadge}>
           <Ionicons name="medkit-outline" size={24} color={Colors.primary} />
-        </View>
+        </View> */}
       </View>
 
       {/* Sheet putih: CTA scan + daftar riwayat */}
       <View style={styles.sheet}>
-        <Button
+        {/* <Button
           title="Scan Sekarang"
           onPress={() => navigation.navigate('ScanTab')}
-        />
+        /> */}
+        <Text style={styles.sectionTitle}>Perawatan Harian</Text>
+        {/* grid utk menu */}
+        <View style={styles.menuGrid}>
+          <Pressable
+            style={styles.menuItem}
+            onPress={() => navigation.navigate('ScanTab')}
+          >
+            <View style={styles.menuIcon}>
+              <Ionicons name='camera-outline' size={24} color={Colors.primary} />
+            </View>
+            <Text style={styles.menuTitle}>AI Scan</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.menuItem}
+            onPress={() => navigation.navigate('ConsultationTab')}
+          >
+            <View style={styles.menuIcon}>
+              <Ionicons name='camera-outline' size={24} color={Colors.primary} />
+            </View>
+            <Text style={styles.menuTitle}>Konsultasi</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.menuItem}
+            onPress={() => navigation.navigate('ProfileTab')} // sementara profile dulu krn blm ada tab lokasi/klinik
+          >
+            <View style={styles.menuIcon}>
+              <Ionicons name='camera-outline' size={24} color={Colors.primary} />
+            </View>
+            <Text style={styles.menuTitle}>Pengobatan</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.menuItem}
+            onPress={() => navigation.navigate('HistoryDetail', { detectionId: item.id })} // blm ada screen history
+          >
+            <View style={styles.menuIcon}>
+              <Ionicons name='camera-outline' size={24} color={Colors.primary} />
+            </View>
+            <Text style={styles.menuTitle}>Riawayat</Text>
+          </Pressable>
+        </View>
+
         <Text style={styles.sectionTitle}>Riwayat Deteksi</Text>
 
         {loading ? (
@@ -232,5 +294,33 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: Spacing.md,
     maxWidth: 240,
+  },
+  menuGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: Spacing.md
+  },
+  menuItem: {
+    width: '47%',
+    backgroundColor: Colors.offWhite,
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: 'center',
+    gap: 10,
+  },
+  menuIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: Colors.sheet,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuTitle: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular,
+    color: Colors.text,
+    textAlign: 'center',
   },
 });
