@@ -73,13 +73,18 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation, route }) => {
     <DoctorCard
       style={styles.card}
       doctor={item}
-      onPress={(doctor) =>
+      onPress={(doctor) => {
+        const detectionId = route.params?.detectionId;
         navigation.navigate('Booking', {
           doctorId: doctor.id,
           doctorName: doctor.name,
-          ...(route.params?.detectionId ? { detectionId: route.params.detectionId } : {}),
-        })
-      }
+          ...(detectionId ? { detectionId } : {}),
+        });
+        // Scan dari detail riwayat hanya untuk booking ini, bukan booking berikutnya.
+        if (detectionId) {
+          navigation.setParams({ detectionId: undefined });
+        }
+      }}
     />
   );
 

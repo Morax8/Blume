@@ -168,6 +168,14 @@ describe('BookingScreen', () => {
     expect(create.mock.calls[0][0].detectionId).toBe('d1');
   });
 
+  test('[final] scan bawaan yang sudah dihapus tidak ikut dikirim', async () => {
+    create.mockResolvedValue({ id: 'a1' });
+    const { renderer } = await renderBooking({ detectionId: 'sudah-dihapus' });
+    await press(renderer, '10:00');
+    await press(renderer, 'Konfirmasi Booking');
+    expect(create.mock.calls[0][0].detectionId).toBeUndefined();
+  });
+
   test('riwayat scan kosong: tampil "Belum ada hasil scan"', async () => {
     getHistory.mockResolvedValue([]);
     const { renderer } = await renderBooking();

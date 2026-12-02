@@ -26,11 +26,12 @@ const budi: Doctor = { id: 'dr2', name: 'dr. Budi', specialization: 'Umum' };
 
 async function renderList(params?: Record<string, unknown>) {
   const navigate = jest.fn();
-  const props = { navigation: { navigate }, route: { params } } as unknown as React.ComponentProps<
+  const setParams = jest.fn();
+  const props = { navigation: { navigate, setParams }, route: { params } } as unknown as React.ComponentProps<
     typeof DoctorListScreen
   >;
   const renderer = await render(<DoctorListScreen {...props} />);
-  return { renderer, navigate };
+  return { renderer, navigate, setParams };
 }
 
 beforeEach(() => {
@@ -63,6 +64,12 @@ describe('DoctorListScreen', () => {
       doctorName: 'dr. Sarah Jensen, Sp.KK',
       detectionId: 'd1',
     });
+  });
+
+  test('[final] scan bawaan dipakai sekali lalu dihapus dari param', async () => {
+    const { renderer, setParams } = await renderList({ detectionId: 'd1' });
+    await press(renderer, 'Booking');
+    expect(setParams).toHaveBeenCalledWith({ detectionId: undefined });
   });
 
   test('"Jadwal Saya" membuka daftar booking', async () => {

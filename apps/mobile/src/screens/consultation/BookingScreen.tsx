@@ -59,6 +59,8 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
       .then((items) => {
         if (!cancelled) {
           setScans(items);
+          // Scan bawaan yang sudah dihapus tidak boleh ikut terkirim.
+          setDetectionId((id) => (id && items.some((item) => item.id === id) ? id : null));
         }
       })
       .catch(() => undefined);
