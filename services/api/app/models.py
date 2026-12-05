@@ -10,7 +10,21 @@ di schemas.py agar cocok dengan tipe TypeScript di aplikasi React Native.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, text
+from datetime import date as Date
+
+from sqlalchemy import (
+    Boolean,
+    Date as SqlDate,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -146,3 +160,32 @@ class Appointment(Base):
     user: Mapped["User"] = relationship(back_populates="appointments")
     doctor: Mapped["Doctor"] = relationship()
     detection: Mapped["Detection | None"] = relationship()
+
+
+class DoctorSchedule(Base):
+    """Jam praktik mingguan dokter: satu baris per hari aktif (menit sejak 00:00 WIB).
+
+    Dokter tanpa baris sama sekali memakai jam default (setiap hari 09:00-17:00).
+    Setelah dokter menyimpan jadwal, ketujuh hari selalu punya baris; hari libur
+    disimpan dengan start_minute == end_minute == 0.
+    """
+
+    __tablename__ = "doctor_schedules"
+    __table_args__ = (UniqueConstraint("doctor_id", "weekday", name="uq_doctor_schedule_day"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    doctor_id: Mapped[str] = mapped_column(ForeignKey("doctors.id", ondelete="CASCADE"), index=True)
+    weekday: Mapped[int] = mapped_column(Integer)  # 0 = Senin .. 6 = Minggu
+    start_minute: Mapped[int] = mapped_column(Integer)
+    end_minute: Mapped[int] = mapped_column(Integer)
+
+
+class DoctorClosure(Base):
+    """Tanggal WIB saat dokter tidak praktik (di luar pola mingguan)."""
+
+    __tablename__ = "doctor_closures"
+    __table_args__ = (UniqueConstraint("doctor_id", "day", name="uq_doctor_closure_day"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    doctor_id: Mapped[str] = mapped_column(ForeignKey("doctors.id", ondelete="CASCADE"), index=True)
+    day: Mapped[Date] = mapped_column(SqlDate)

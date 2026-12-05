@@ -78,7 +78,7 @@ def create_appointment(
         starts_at = starts_at.astimezone(timezone.utc).replace(tzinfo=None)
 
     now = booking.now_utc()
-    error = booking.slot_error(starts_at, now)
+    error = booking.slot_error(db, payload.doctorId, starts_at, now)
     if error:
         raise HTTPException(status_code=400, detail=error)
 

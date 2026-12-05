@@ -990,6 +990,85 @@ def main() -> int:
                 db.query(Appointment).filter(Appointment.user_id.in_(ids31)).delete(synchronize_session=False)
                 db.commit()
 
+        # ── jam praktik dokter ──
+        print("\n[32] jam praktik mingguan + tanggal tutup")
+        jam_asli32 = booking.now_utc
+        ids32: list[str] = []
+        bagas32 = ""
+        try:
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)  # Kamis 10 Des, 10:00 WIB
+            rb = c.post("/api/auth/login", json={"email": "bagas@blume.id", "password": "dokter1234"}).json()
+            HB32 = {"Authorization": f"Bearer {rb.get('token')}"}
+            bagas32 = rb.get("user", {}).get("doctorId", "")
+            HP32, uid32, _ = user_baru("Pasien Jadwal")
+            ids32.append(uid32)
+            apt = "/api/appointments"
+
+            r = c.get("/api/doctor/schedule", headers=HB32)
+            j = r.json() if r.status_code == 200 else {}
+            cek("GET schedule 200 default", r.status_code == 200 and j.get("isDefault") is True, str(j)[:120])
+            cek("default 7 hari 09:00-17:00", len(j.get("weekly", [])) == 7 and all(
+                w.get("start") == "09:00" and w.get("end") == "17:00" for w in j.get("weekly", [])))
+            slots = c.get(f"/api/doctors/{bagas32}/slots", headers=HP32, params={"date": "2026-12-14"}).json()
+            cek("default: 16 slot", len(slots) == 16, str(len(slots)))
+
+            lama = c.post(apt, headers=HP32, json={"doctorId": bagas32, "startsAt": "2026-12-15T02:00:00Z"}).json()
+            cek("booking Selasa sebelum jadwal diubah 201", bool(lama.get("id")), str(lama)[:120])
+
+            r = c.put("/api/doctor/schedule", headers=HB32, json={"weekly": [{"weekday": 0, "start": "10:00", "end": "12:00"}], "closures": []})
+            cek("PUT jadwal Senin saja 200", r.status_code == 200 and r.json().get("isDefault") is False, r.text[:160])
+            slots = c.get(f"/api/doctors/{bagas32}/slots", headers=HP32, params={"date": "2026-12-14"}).json()
+            cek("Senin: 4 slot mulai 10:00 WIB", len(slots) == 4 and slots[0]["startsAt"] == "2026-12-14T03:00:00Z", str(slots)[:160])
+            slots = c.get(f"/api/doctors/{bagas32}/slots", headers=HP32, params={"date": "2026-12-15"}).json()
+            cek("Selasa libur: 0 slot", slots == [], str(slots)[:120])
+            r = c.post(apt, headers=HP32, json={"doctorId": bagas32, "startsAt": "2026-12-15T03:00:00Z"})
+            cek("booking baru di hari libur -> 400", r.status_code == 400, str(r.status_code))
+            r = c.post(apt, headers=HP32, json={"doctorId": bagas32, "startsAt": "2026-12-14T02:00:00Z"})
+            cek("booking Senin 09:00 (di luar jam) -> 400", r.status_code == 400, str(r.status_code))
+            mine = {a["id"]: a for a in c.get(apt, headers=HP32).json()}
+            cek("booking lama tetap ada di daftar pasien", mine.get(lama.get("id"), {}).get("status") == "booked")
+            dl = {a["id"] for a in c.get("/api/doctor/appointments", headers=HB32, params={"date": "2026-12-15"}).json()}
+            cek("booking lama tetap ada di jadwal dokter", lama.get("id") in dl)
+
+            r = c.put("/api/doctor/schedule", headers=HB32, json={"weekly": [{"weekday": 0, "start": "10:00", "end": "12:00"}], "closures": ["2026-12-14"]})
+            cek("PUT tanggal tutup 200", r.status_code == 200 and r.json().get("closures") == ["2026-12-14"], r.text[:160])
+            slots = c.get(f"/api/doctors/{bagas32}/slots", headers=HP32, params={"date": "2026-12-14"}).json()
+            cek("tanggal tutup: 0 slot", slots == [], str(slots)[:120])
+            r = c.post(apt, headers=HP32, json={"doctorId": bagas32, "startsAt": "2026-12-14T03:00:00Z"})
+            cek("booking di tanggal tutup -> 400", r.status_code == 400, str(r.status_code))
+
+            salah = [
+                ("jam mulai 06:30", {"weekly": [{"weekday": 0, "start": "06:30", "end": "12:00"}], "closures": []}),
+                ("jam 10:15", {"weekly": [{"weekday": 0, "start": "10:15", "end": "12:00"}], "closures": []}),
+                ("selesai <= mulai", {"weekly": [{"weekday": 0, "start": "12:00", "end": "12:00"}], "closures": []}),
+                ("selesai 21:30", {"weekly": [{"weekday": 0, "start": "20:00", "end": "21:30"}], "closures": []}),
+                ("hari ganda", {"weekly": [{"weekday": 0, "start": "10:00", "end": "12:00"}, {"weekday": 0, "start": "13:00", "end": "14:00"}], "closures": []}),
+                ("tutup +31 hari", {"weekly": [], "closures": ["2027-01-10"]}),
+                ("tutup kemarin", {"weekly": [], "closures": ["2026-12-09"]}),
+            ]
+            for nama, body in salah:
+                r = c.put("/api/doctor/schedule", headers=HB32, json=body)
+                cek(f"{nama} -> 400", r.status_code == 400, f"{r.status_code} {r.text[:80]}")
+            cek("jadwal tidak berubah setelah PUT gagal", c.get("/api/doctor/schedule", headers=HB32).json().get("closures") == ["2026-12-14"])
+            r = c.put("/api/doctor/schedule", headers=HB32, json={"weekly": [{"weekday": 0, "start": "07:00", "end": "21:00"}], "closures": ["2027-01-09"]})
+            cek("batas 07:00-21:00 dan +30 hari diterima", r.status_code == 200, r.text[:120])
+            r = c.put("/api/doctor/schedule", headers=HB32, json={"weekly": [], "closures": []})
+            cek("semua hari libur: bukan default", r.status_code == 200 and r.json().get("isDefault") is False and r.json().get("weekly") == [], r.text[:120])
+            slots = c.get(f"/api/doctors/{bagas32}/slots", headers=HP32, params={"date": "2026-12-14"}).json()
+            cek("semua hari libur: 0 slot", slots == [], str(len(slots)))
+            r = c.get("/api/doctor/schedule", headers=HP32)
+            cek("pasien GET schedule -> 403", r.status_code == 403, str(r.status_code))
+        except Exception as exc:  # noqa: BLE001
+            cek("jam praktik", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli32
+            from app.models import DoctorClosure, DoctorSchedule  # noqa: E402,PLC0415
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(ids32)).delete(synchronize_session=False)
+                db.query(DoctorSchedule).filter(DoctorSchedule.doctor_id == bagas32).delete(synchronize_session=False)
+                db.query(DoctorClosure).filter(DoctorClosure.doctor_id == bagas32).delete(synchronize_session=False)
+                db.commit()
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

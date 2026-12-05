@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from .. import booking, schemas
 from ..database import get_db
 from ..deps import get_current_doctor, public_base_url
-from ..models import Appointment, ChatRoom, Doctor, Message, User
+from ..models import Appointment, ChatRoom, Doctor, DoctorClosure, DoctorSchedule, Message, User
 from ..schemas import (
     ChatRoomOut,
     DetectionResult,
@@ -26,6 +26,9 @@ from ..schemas import (
     DoctorRoomOut,
     DoctorMePayload,
     PatientBrief,
+    PracticeScheduleIn,
+    PracticeScheduleOut,
+    WeeklyHours,
 )
 from .appointments import to_detection_brief
 from .auth import remove_avatar_file, store_avatar
@@ -228,3 +231,109 @@ def upload_doctor_avatar(
     db.refresh(doctor)
     remove_avatar_file(old_url)
     return to_doctor_out(doctor)
+
+
+def _hhmm(minute: int) -> str:
+    return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+def _minutes(value: str) -> int:
+    hours, minutes = value.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
+def _schedule_out(db: Session, doctor_id: str, today: date) -> PracticeScheduleOut:
+    rows = db.scalars(
+        select(DoctorSchedule)
+        .where(DoctorSchedule.doctor_id == doctor_id)
+        .order_by(DoctorSchedule.weekday.asc())
+    ).all()
+    closures = db.scalars(
+        select(DoctorClosure.day)
+        .where(DoctorClosure.doctor_id == doctor_id, DoctorClosure.day >= today)
+        .order_by(DoctorClosure.day.asc())
+    ).all()
+    if rows:
+        weekly = [
+            WeeklyHours(weekday=r.weekday, start=_hhmm(r.start_minute), end=_hhmm(r.end_minute))
+            for r in rows
+            if r.end_minute > r.start_minute
+        ]
+    else:
+        weekly = [
+            WeeklyHours(
+                weekday=d,
+                start=_hhmm(booking.DEFAULT_START_MIN),
+                end=_hhmm(booking.DEFAULT_END_MIN),
+            )
+            for d in range(7)
+        ]
+    return PracticeScheduleOut(
+        weekly=weekly, closures=[d.isoformat() for d in closures], isDefault=not rows
+    )
+
+
+def _schedule_error(payload: PracticeScheduleIn, today: date) -> str | None:
+    """Pesan error validasi jadwal, atau None bila valid."""
+    seen: set[int] = set()
+    for item in payload.weekly:
+        if item.weekday in seen:
+            return "Hari ganda"
+        seen.add(item.weekday)
+        start, end = _minutes(item.start), _minutes(item.end)
+        if start % booking.SLOT_MINUTES or end % booking.SLOT_MINUTES:
+            return "Jam harus kelipatan 30 menit"
+        if start < booking.EARLIEST_MIN or end > booking.LATEST_MIN:
+            return "Jam praktik harus antara 07:00 dan 21:00"
+        if end <= start:
+            return "Jam selesai harus setelah jam mulai"
+    last = today + timedelta(days=booking.MAX_CLOSURE_DAYS)
+    for day in payload.closures:
+        if day < today or day > last:
+            return "Tanggal tutup harus hari ini sampai 30 hari ke depan"
+    return None
+
+
+@router.get("/schedule", response_model=PracticeScheduleOut)
+def get_schedule(
+    db: Session = Depends(get_db),
+    current: CurrentDoctor = Depends(get_current_doctor),
+):
+    """Jam praktik mingguan + tanggal tutup (mulai hari ini). Tanpa jadwal = default."""
+    return _schedule_out(db, current[1].id, booking.today_wib(booking.now_utc()))
+
+
+@router.put("/schedule", response_model=PracticeScheduleOut)
+def put_schedule(
+    payload: PracticeScheduleIn,
+    db: Session = Depends(get_db),
+    current: CurrentDoctor = Depends(get_current_doctor),
+):
+    """Ganti seluruh jadwal praktik. Booking yang sudah ada tidak diubah."""
+    _, doctor = current
+    today = booking.today_wib(booking.now_utc())
+    error = _schedule_error(payload, today)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
+    db.query(DoctorSchedule).filter(DoctorSchedule.doctor_id == doctor.id).delete(
+        synchronize_session=False
+    )
+    db.query(DoctorClosure).filter(DoctorClosure.doctor_id == doctor.id).delete(
+        synchronize_session=False
+    )
+    active = {item.weekday: item for item in payload.weekly}
+    for weekday in range(7):
+        item = active.get(weekday)
+        # Hari libur tetap disimpan (0-0) supaya jadwal tidak kembali ke default.
+        db.add(
+            DoctorSchedule(
+                doctor_id=doctor.id,
+                weekday=weekday,
+                start_minute=_minutes(item.start) if item else 0,
+                end_minute=_minutes(item.end) if item else 0,
+            )
+        )
+    for day in sorted(set(payload.closures)):
+        db.add(DoctorClosure(doctor_id=doctor.id, day=day))
+    db.commit()
+    return _schedule_out(db, doctor.id, today)
