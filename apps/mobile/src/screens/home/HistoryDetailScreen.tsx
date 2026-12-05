@@ -170,7 +170,7 @@ export const HistoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   backButton: {
     position: 'absolute',
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   sheet: {
     flex: 1,
     marginTop: 136,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     paddingHorizontal: 30,
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   date: {
     fontSize: 11,
     fontFamily: FontFamily.medium,
-    color: Colors.textMeta,
+    color: Colors.textSecondary,
     marginTop: 4,
   },
   badge: {
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   bullet: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.regular,
-    color: Colors.textLink,
+    color: Colors.link,
     marginRight: Spacing.sm,
     lineHeight: 22,
   },

@@ -245,10 +245,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   chipSelected: {
-    backgroundColor: Colors.successText,
+    backgroundColor: Colors.selected,
   },
   chipTextSelected: {
-    color: Colors.white,
+    color: Colors.textOnSelected,
   },
   slotGrid: {
     flexDirection: 'row',
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   summaryPrice: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.bold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   summaryHint: {
     fontSize: FontSize.xs,

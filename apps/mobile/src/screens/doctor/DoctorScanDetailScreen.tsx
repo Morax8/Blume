@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   confidence: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   date: {
     fontSize: FontSize.xs,

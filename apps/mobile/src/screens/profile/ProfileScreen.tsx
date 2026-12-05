@@ -216,7 +216,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
                 <View key={item.label}>
                   <Pressable style={styles.menuRow} onPress={item.onPress}>
                     <View style={styles.menuIcon}>
-                      <Ionicons name={item.icon} size={18} color={Colors.successText} />
+                      <Ionicons name={item.icon} size={18} color={Colors.link} />
                     </View>
                     <View style={styles.menuText}>
                       <Text style={styles.menuLabel}>{item.label}</Text>
@@ -227,7 +227,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
                         testID={item.toggle.testID}
                         value={item.toggle.value}
                         onValueChange={item.toggle.onChange}
-                        trackColor={{ false: Colors.border, true: Colors.successText }}
+                        trackColor={{ false: Colors.border, true: Colors.selected }}
                         thumbColor={Colors.white}
                       />
                     ) : (
@@ -259,7 +259,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   titleWrap: {
     position: 'absolute',
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   sheet: {
     flex: 1,
     marginTop: 136,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
   },
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     padding: 4,
     borderRadius: 60,
     borderWidth: 3,
-    borderColor: Colors.primaryLight,
+    borderColor: Colors.brand,
   },
   avatar: {
     width: 96,
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.borderDivider,
+    backgroundColor: Colors.divider,
   },
   logoutButton: {
     flexDirection: 'row',

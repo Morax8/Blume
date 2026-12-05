@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.borderDivider,
+    backgroundColor: Colors.divider,
   },
   contactTitle: {
     fontSize: FontSize.md,

@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   changePhoto: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
     marginTop: Spacing.sm,
   },
   readOnly: {
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   error: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.regular,
-    color: Colors.severityModerateText,
+    color: Colors.error,
     marginBottom: Spacing.md,
     textAlign: 'center',
   },

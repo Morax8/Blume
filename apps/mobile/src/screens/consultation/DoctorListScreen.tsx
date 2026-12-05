@@ -101,7 +101,7 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation, route }) => {
           onPress={() => navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })}
           hitSlop={8}
           style={styles.scheduleLink}>
-          <Ionicons name="calendar-outline" size={16} color={Colors.textLink} />
+          <Ionicons name="calendar-outline" size={16} color={Colors.link} />
           <Text style={styles.scheduleText}>Jadwal Saya</Text>
         </Pressable>
 
@@ -148,7 +148,7 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   titleWrap: {
     position: 'absolute',
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   sheet: {
     flex: 1,
     marginTop: 136,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     paddingHorizontal: 30,
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     height: 44,
     borderRadius: BorderRadius.pill,
-    backgroundColor: Colors.offWhite,
+    backgroundColor: Colors.surfaceMuted,
   },
   searchInput: {
     flex: 1,
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   scheduleText: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   listContent: {
     paddingBottom: Spacing.xl,

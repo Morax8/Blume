@@ -138,7 +138,7 @@ export const ScanResultScreen: React.FC<Props> = ({ route, navigation }) => {
           <Ionicons
             name="information-circle-outline"
             size={14}
-            color={Colors.text}
+            color={Colors.warningText}
           />
           <Text style={styles.demoChipText}>
             Mode demo — hasil bukan prediksi asli
@@ -243,7 +243,7 @@ export const ScanResultScreen: React.FC<Props> = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   backButton: {
     position: 'absolute',
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   sheet: {
     flex: 1,
     marginTop: 136,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     paddingHorizontal: 30,
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     height: 70,
     borderRadius: 35,
     borderWidth: 5,
-    borderColor: Colors.textLink,
+    borderColor: Colors.link,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    backgroundColor: Colors.statusCard,
+    backgroundColor: Colors.warningBg,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: BorderRadius.pill,
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   demoChipText: {
     fontSize: 11,
     fontFamily: FontFamily.medium,
-    color: Colors.text,
+    color: Colors.warningText,
   },
   predictions: {
     marginTop: Spacing.md,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   predictionConf: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.medium,
-    color: Colors.textLink,
+    color: Colors.link,
     marginLeft: Spacing.sm,
   },
   sectionTitle: {
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   bullet: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.regular,
-    color: Colors.textLink,
+    color: Colors.link,
     marginRight: Spacing.sm,
     lineHeight: 22,
   },

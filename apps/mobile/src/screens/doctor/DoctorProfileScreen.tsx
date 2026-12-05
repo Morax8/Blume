@@ -73,7 +73,7 @@ export const DoctorProfileScreen: React.FC = () => {
           <Image source={{ uri: avatarUrl }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Ionicons name="medkit-outline" size={36} color={Colors.successText} />
+            <Ionicons name="medkit-outline" size={36} color={Colors.link} />
           </View>
         )}
         <Text style={styles.name}>{name}</Text>
@@ -94,7 +94,7 @@ export const DoctorProfileScreen: React.FC = () => {
           value={online}
           disabled={saving || !doctor}
           onValueChange={toggleOnline}
-          trackColor={{ false: Colors.border, true: Colors.successText }}
+          trackColor={{ false: Colors.border, true: Colors.selected }}
           thumbColor={Colors.white}
         />
       </Card>

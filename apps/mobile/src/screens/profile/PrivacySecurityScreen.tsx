@@ -219,13 +219,13 @@ const styles = StyleSheet.create({
   error: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.regular,
-    color: Colors.severityModerateText,
+    color: Colors.error,
     marginBottom: Spacing.md,
   },
   success: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.medium,
-    color: Colors.tealDark,
+    color: Colors.link,
     marginBottom: Spacing.md,
   },
 });

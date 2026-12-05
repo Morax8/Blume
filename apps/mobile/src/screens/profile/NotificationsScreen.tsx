@@ -59,7 +59,7 @@ export const NotificationsScreen: React.FC<
                 testID={`switch-${option.key}`}
                 value={prefs[option.key]}
                 onValueChange={(value) => toggle(option.key, value)}
-                trackColor={{ false: Colors.border, true: Colors.primary }}
+                trackColor={{ false: Colors.border, true: Colors.selected }}
                 thumbColor={Colors.white}
               />
             </View>
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.borderDivider,
+    backgroundColor: Colors.divider,
   },
   info: {
     fontSize: FontSize.sm,

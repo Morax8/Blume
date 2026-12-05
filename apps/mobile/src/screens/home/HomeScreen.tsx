@@ -144,10 +144,10 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       <View style={styles.greetingRow}>
         <Text style={styles.greeting} numberOfLines={1}>
           Halo, {user?.name ?? 'Sahabat Sehat'}{' '}
-          <Ionicons name="heart" size={22} color={Colors.pink} />
+          <Ionicons name="heart" size={22} color={Colors.brandAccent} />
         </Text>
         <View style={styles.logoBadge}>
-          <Ionicons name="medkit-outline" size={24} color={Colors.primary} />
+          <Ionicons name="medkit-outline" size={24} color={Colors.link} />
         </View>
       </View>
 
@@ -209,7 +209,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   greetingRow: {
     position: 'absolute',
@@ -225,21 +225,21 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 24,
     fontFamily: FontFamily.bold,
-    color: Colors.black,
+    color: Colors.text,
     marginRight: Spacing.sm,
   },
   logoBadge: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sheet: {
     flex: 1,
     marginTop: 136,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     overflow: 'hidden',

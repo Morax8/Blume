@@ -290,7 +290,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
 
         {banner ? (
           <View style={styles.banner}>
-            <Ionicons name="time-outline" size={16} color={Colors.textLink} />
+            <Ionicons name="time-outline" size={16} color={Colors.link} />
             <Text style={styles.bannerText}>{banner}</Text>
           </View>
         ) : null}
@@ -339,7 +339,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
             testID="chat-scan"
             onPress={() => navigation.navigate('DoctorScanDetail', { appointmentId })}
             style={styles.scanChip}>
-            <Ionicons name="image-outline" size={14} color={Colors.textLink} />
+            <Ionicons name="image-outline" size={14} color={Colors.link} />
             <Text style={styles.scanChipText}>Lihat scan</Text>
           </Pressable>
         ) : null}
@@ -366,16 +366,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm + 2,
     paddingVertical: 4,
     borderRadius: BorderRadius.pill,
-    backgroundColor: Colors.surface,
+    backgroundColor: Colors.card,
   },
   scanChipText: {
     fontSize: FontSize.xs,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   flex: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   backButton: {
     position: 'absolute',
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   sheet: {
     flex: 1,
     marginTop: 136,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     paddingHorizontal: 30,
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   bannerText: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   sendError: {
     fontSize: FontSize.xs,
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: Colors.border,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.card,
   },
   input: {
     flex: 1,
