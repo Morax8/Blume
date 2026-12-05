@@ -55,12 +55,12 @@ async function renderScreen(role: 'patient' | 'doctor') {
     isAuthenticated: true,
     user: { id: 'u1', name: 'X', email: 'x@blume.id', role, doctorId: role === 'doctor' ? 'dr1' : undefined },
   });
-  const navigate = jest.fn();
-  const props = { navigation: { navigate, goBack: jest.fn() }, route: {} } as unknown as React.ComponentProps<
+  const popTo = jest.fn();
+  const props = { navigation: { popTo, goBack: jest.fn() }, route: {} } as unknown as React.ComponentProps<
     typeof NotificationCenterScreen
   >;
   const renderer = await render(<NotificationCenterScreen {...props} />);
-  return { renderer, navigate };
+  return { renderer, popTo };
 }
 
 const item = (r: ReactTestRenderer.ReactTestRenderer, id: string) =>
@@ -85,31 +85,31 @@ test('daftar tampil; item belum dibaca bertanda titik', async () => {
 });
 
 test('pasien: item booking menandai dibaca lalu membuka detail konsultasi', async () => {
-  const { renderer, navigate } = await renderScreen('patient');
+  const { renderer, popTo } = await renderScreen('patient');
   await ReactTestRenderer.act(async () => {
     item(renderer, 'n1').props.onPress();
   });
   expect(svc.markRead).toHaveBeenCalledWith('n1');
-  expect(navigate).toHaveBeenCalledWith('Main', {
+  expect(popTo).toHaveBeenCalledWith('Main', {
     screen: 'ScheduleTab',
     params: { screen: 'AppointmentDetail', params: { appointmentId: 'a1' } },
   });
 });
 
 test('pasien: item pesan membuka Jadwal Saya', async () => {
-  const { renderer, navigate } = await renderScreen('patient');
+  const { renderer, popTo } = await renderScreen('patient');
   await ReactTestRenderer.act(async () => {
     item(renderer, 'n2').props.onPress();
   });
-  expect(navigate).toHaveBeenCalledWith('Main', { screen: 'ScheduleTab', params: { screen: 'MyAppointments' } });
+  expect(popTo).toHaveBeenCalledWith('Main', { screen: 'ScheduleTab', params: { screen: 'MyAppointments' } });
 });
 
 test('dokter: item booking membuka detail booking dokter', async () => {
-  const { renderer, navigate } = await renderScreen('doctor');
+  const { renderer, popTo } = await renderScreen('doctor');
   await ReactTestRenderer.act(async () => {
     item(renderer, 'n1').props.onPress();
   });
-  expect(navigate).toHaveBeenCalledWith('Doctor', {
+  expect(popTo).toHaveBeenCalledWith('Doctor', {
     screen: 'DoctorScheduleTab',
     params: { screen: 'DoctorAppointmentDetail', params: { appointmentId: 'a1' } },
   });
@@ -119,11 +119,11 @@ test('dokter: item pesan membuka room lewat booking acuan', async () => {
   listRooms.mockResolvedValue([
     { roomId: 'room1', patient: { id: 'p1', name: 'Budi' }, appointmentId: 'a7', phase: 'active' },
   ]);
-  const { renderer, navigate } = await renderScreen('doctor');
+  const { renderer, popTo } = await renderScreen('doctor');
   await ReactTestRenderer.act(async () => {
     item(renderer, 'n2').props.onPress();
   });
-  expect(navigate).toHaveBeenCalledWith('Doctor', {
+  expect(popTo).toHaveBeenCalledWith('Doctor', {
     screen: 'DoctorChatTab',
     params: { screen: 'DoctorChatRoom', params: { appointmentId: 'a7', patientName: 'Budi' } },
   });
@@ -141,4 +141,17 @@ test('daftar kosong', async () => {
   svc.list.mockResolvedValue([]);
   const { renderer } = await renderScreen('patient');
   expect(screenText(renderer)).toContain('Belum ada notifikasi');
+});
+
+// v7: navigate('Doctor') dari NotificationCenter mendorong tab navigator kedua
+// ke root stack. popTo kembali ke tab yang sudah ada.
+test('membuka target lewat popTo, bukan navigate (tidak menumpuk tab kedua)', async () => {
+  const { renderer, popTo } = await renderScreen('doctor');
+  const n = renderer.root.findAll(
+    (x) => typeof x.props.testID === 'string' && x.props.testID.startsWith('notif-') && typeof x.props.onPress === 'function',
+  )[0];
+  await ReactTestRenderer.act(async () => {
+    await n.props.onPress();
+  });
+  expect(popTo).toHaveBeenCalled();
 });

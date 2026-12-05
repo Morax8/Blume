@@ -72,13 +72,15 @@ export const NotificationCenterScreen: React.FC<Props> = ({ navigation }) => {
     });
   };
 
+  // popTo, bukan navigate: di v7 navigate('Doctor'/'Main') dari layar ini
+  // mendorong tab navigator kedua ke root stack. popTo kembali ke yang ada.
   const openTarget = async (n: AppNotification): Promise<void> => {
     if (!n.targetId) {
       return;
     }
     if (n.targetType === 'appointment') {
       if (doctor) {
-        navigation.navigate('Doctor', {
+        navigation.popTo('Doctor', {
           screen: 'DoctorScheduleTab',
           params: {
             screen: 'DoctorAppointmentDetail',
@@ -86,7 +88,7 @@ export const NotificationCenterScreen: React.FC<Props> = ({ navigation }) => {
           },
         });
       } else {
-        navigation.navigate('Main', {
+        navigation.popTo('Main', {
           screen: 'ScheduleTab',
           params: {
             screen: 'AppointmentDetail',
@@ -99,7 +101,7 @@ export const NotificationCenterScreen: React.FC<Props> = ({ navigation }) => {
     if (n.targetType === 'room') {
       if (!doctor) {
         // Pasien membuka chat dari Jadwal Saya (tombol "Masuk Chat" pada sesi berjalan).
-        navigation.navigate('Main', {
+        navigation.popTo('Main', {
           screen: 'ScheduleTab',
           params: { screen: 'MyAppointments' },
         });
@@ -108,7 +110,7 @@ export const NotificationCenterScreen: React.FC<Props> = ({ navigation }) => {
       const rooms = await doctorPortalService.listRooms().catch(() => []);
       const room = rooms.find(r => r.roomId === n.targetId);
       if (room?.appointmentId) {
-        navigation.navigate('Doctor', {
+        navigation.popTo('Doctor', {
           screen: 'DoctorChatTab',
           params: {
             screen: 'DoctorChatRoom',
@@ -119,7 +121,7 @@ export const NotificationCenterScreen: React.FC<Props> = ({ navigation }) => {
           },
         });
       } else {
-        navigation.navigate('Doctor', {
+        navigation.popTo('Doctor', {
           screen: 'DoctorChatTab',
           params: { screen: 'DoctorChatList' },
         });

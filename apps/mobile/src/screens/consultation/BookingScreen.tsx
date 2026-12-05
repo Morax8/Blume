@@ -165,7 +165,10 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
       <Text style={styles.sectionTitle}>Pilih jam (WIB)</Text>
       {slotsLoading ? <LoadingSpinner /> : null}
       {!slotsLoading && slotsError ? <Text style={styles.errorText}>{slotsError}</Text> : null}
-      {!slotsLoading && !slotsError ? (
+      {!slotsLoading && !slotsError && slots.length === 0 ? (
+        <Text style={styles.noSlots}>Dokter tidak praktik pada tanggal ini. Coba tanggal lain.</Text>
+      ) : null}
+      {!slotsLoading && !slotsError && slots.length > 0 ? (
         <View style={styles.slotGrid}>
           {slots.map((slot) => {
             const isSelected = selected?.startsAt === slot.startsAt;
@@ -237,6 +240,13 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  noSlots: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginVertical: Spacing.md,
+  },
   doctorName: {
     fontSize: FontSize.lg,
     fontFamily: FontFamily.bold,

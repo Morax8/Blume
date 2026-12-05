@@ -196,3 +196,9 @@ test('bio dokter tampil di bawah nama bila ada', async () => {
   const { renderer } = await renderBooking();
   expect(screenText(renderer)).toContain('Fokus jerawat');
 });
+
+test('tanggal tanpa slot (tutup/libur) menampilkan alasan', async () => {
+  getSlots.mockResolvedValue([]);
+  const { renderer } = await renderBooking();
+  expect(screenText(renderer)).toContain('Dokter tidak praktik pada tanggal ini');
+});
