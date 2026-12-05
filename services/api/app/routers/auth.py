@@ -149,14 +149,8 @@ def _avatar_filename(url: str | None) -> str | None:
     return None
 
 
-@router.post("/avatar", response_model=UserOut)
-def upload_avatar(
-    request: Request,
-    image: UploadFile = File(...),
-    current_user: User = Depends(get_current_patient),
-    db: Session = Depends(get_db),
-):
-    """Upload foto profil; avatar lama (jika file lokal) dihapus setelah yang baru tersimpan."""
+def store_avatar(image: UploadFile, request: Request) -> str:
+    """Validasi + simpan gambar avatar; kembalikan URL publiknya."""
     if not (image.content_type or "").startswith("image/"):
         raise HTTPException(status_code=400, detail="File harus berupa gambar")
     data = image.file.read()
@@ -179,18 +173,33 @@ def upload_avatar(
     folder.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid4().hex}{ext}"
     (folder / filename).write_bytes(data)
+    return f"{public_base_url(request)}/uploads/{AVATAR_SUBDIR}/{filename}"
 
-    old_name = _avatar_filename(current_user.avatar_url)
-    current_user.avatar_url = f"{public_base_url(request)}/uploads/{AVATAR_SUBDIR}/{filename}"
-    db.commit()
-    db.refresh(current_user)
 
+def remove_avatar_file(url: str | None) -> None:
+    """Hapus file avatar lama bila file itu buatan server; URL lain diabaikan."""
+    old_name = _avatar_filename(url)
     if old_name:
         try:
-            (folder / old_name).unlink(missing_ok=True)
+            (Path(settings.UPLOAD_DIR) / AVATAR_SUBDIR / old_name).unlink(missing_ok=True)
         except OSError:
             logger.warning("Gagal menghapus avatar lama %s", old_name)
 
+
+@router.post("/avatar", response_model=UserOut)
+def upload_avatar(
+    request: Request,
+    image: UploadFile = File(...),
+    current_user: User = Depends(get_current_patient),
+    db: Session = Depends(get_db),
+):
+    """Upload foto profil; avatar lama (jika file lokal) dihapus setelah yang baru tersimpan."""
+    url = store_avatar(image, request)
+    old_url = current_user.avatar_url
+    current_user.avatar_url = url
+    db.commit()
+    db.refresh(current_user)
+    remove_avatar_file(old_url)
     return to_user_out(current_user)
 
 

@@ -82,6 +82,7 @@ class DoctorOut(BaseModel):
     rating: Optional[float] = None
     isOnline: Optional[bool] = None
     price: Optional[int] = None
+    bio: Optional[str] = None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -154,8 +155,13 @@ class DoctorRoomOut(BaseModel):
     phase: Optional[str] = None
 
 
-class DoctorStatusPayload(BaseModel):
-    isOnline: bool
+class DoctorMePayload(BaseModel):
+    """PATCH /api/doctor/me: hanya field yang dikirim yang diubah."""
+
+    isOnline: Optional[bool] = None
+    price: Optional[int] = Field(default=None, ge=0)
+    hospital: Optional[str] = Field(default=None, max_length=190)
+    bio: Optional[str] = Field(default=None, max_length=300)
 
 
 # ─────────────────────────────────────────────────────────────

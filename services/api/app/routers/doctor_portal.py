@@ -10,7 +10,7 @@ supaya keberadaannya tidak bocor.
 
 from datetime import date, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,10 +24,11 @@ from ..schemas import (
     DoctorAppointmentOut,
     DoctorOut,
     DoctorRoomOut,
-    DoctorStatusPayload,
+    DoctorMePayload,
     PatientBrief,
 )
 from .appointments import to_detection_brief
+from .auth import remove_avatar_file, store_avatar
 from .chat import to_room_out
 from .detection import to_detection_result
 from .doctors import to_doctor_out
@@ -174,14 +175,43 @@ def list_rooms(
 
 
 @router.patch("/me", response_model=DoctorOut)
-def update_status(
-    payload: DoctorStatusPayload,
+def update_me(
+    payload: DoctorMePayload,
     db: Session = Depends(get_db),
     current: CurrentDoctor = Depends(get_current_doctor),
 ):
-    """Ubah status online dokter (terlihat pasien di daftar dokter)."""
+    """Ubah status online, tarif, rumah sakit, atau bio; field yang tidak dikirim tetap.
+
+    Nama dan rating tidak bisa diubah sendiri.
+    """
     _, doctor = current
-    doctor.is_online = payload.isOnline
+    fields = payload.model_dump(exclude_unset=True)
+    if fields.get("isOnline") is not None:
+        doctor.is_online = fields["isOnline"]
+    if fields.get("price") is not None:
+        doctor.price = fields["price"]
+    if "hospital" in fields:
+        doctor.hospital = (fields["hospital"] or "").strip() or None
+    if "bio" in fields:
+        doctor.bio = (fields["bio"] or "").strip() or None
     db.commit()
     db.refresh(doctor)
+    return to_doctor_out(doctor)
+
+
+@router.post("/me/avatar", response_model=DoctorOut)
+def upload_doctor_avatar(
+    request: Request,
+    image: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current: CurrentDoctor = Depends(get_current_doctor),
+):
+    """Upload foto dokter (tampil ke pasien); file lama buatan server dihapus."""
+    _, doctor = current
+    url = store_avatar(image, request)
+    old_url = doctor.avatar_url
+    doctor.avatar_url = url
+    db.commit()
+    db.refresh(doctor)
+    remove_avatar_file(old_url)
     return to_doctor_out(doctor)

@@ -15,6 +15,7 @@ _COLUMNS: list[tuple[str, str, str]] = [
     ("users", "role", "VARCHAR(10) NOT NULL DEFAULT 'patient'"),
     ("doctors", "user_id", "VARCHAR(32) REFERENCES users(id)"),
     ("appointments", "detection_id", "VARCHAR(32) REFERENCES detections(id)"),
+    ("doctors", "bio", "VARCHAR(300)"),
 ]
 
 

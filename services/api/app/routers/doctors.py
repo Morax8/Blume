@@ -34,6 +34,7 @@ def to_doctor_out(doctor: Doctor) -> DoctorOut:
         rating=doctor.rating,
         isOnline=doctor.is_online,
         price=doctor.price,
+        bio=doctor.bio,
     )
 
 

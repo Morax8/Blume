@@ -921,6 +921,40 @@ def main() -> int:
                 db.query(Appointment).filter(Appointment.user_id.in_(ids29)).delete(synchronize_session=False)
                 db.commit()
 
+        # ── profil dokter ──
+        print("\n[30] profil dokter: bio, tarif, rumah sakit, foto")
+        anindya_id = dokter_anindya.get("id")
+        asli30 = c.get(f"/api/doctors/{anindya_id}", headers=HD).json()
+        try:
+            r = c.patch("/api/doctor/me", headers=HD, json={"bio": "Fokus jerawat", "price": 120000, "hospital": "RS Uji"})
+            b = r.json() if r.status_code == 200 else {}
+            cek("PATCH bio/tarif/RS 200", r.status_code == 200, str(r.status_code))
+            cek("response memuat ketiganya", b.get("bio") == "Fokus jerawat" and b.get("price") == 120000 and b.get("hospital") == "RS Uji", str(b))
+            HP30, _, _ = user_baru("Pasien Bio")
+            cek("pasien melihat bio", c.get(f"/api/doctors/{anindya_id}", headers=HP30).json().get("bio") == "Fokus jerawat")
+            r = c.patch("/api/doctor/me", headers=HD, json={"bio": "x" * 301})
+            cek("bio 301 karakter -> 422", r.status_code == 422, str(r.status_code))
+            r = c.patch("/api/doctor/me", headers=HD, json={"price": -1})
+            cek("price negatif -> 422", r.status_code == 422, str(r.status_code))
+            r = c.patch("/api/doctor/me", headers=HD, json={"isOnline": False})
+            cek("PATCH isOnline saja tidak mengubah bio", r.json().get("bio") == "Fokus jerawat" and r.json().get("isOnline") is False, str(r.json()))
+            c.patch("/api/doctor/me", headers=HD, json={"isOnline": True})
+            r = c.post("/api/doctor/me/avatar", headers=HD, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
+            url = r.json().get("avatarUrl") or "" if r.status_code == 200 else ""
+            cek("upload foto dokter 200", r.status_code == 200, str(r.status_code))
+            cek("avatarUrl di /uploads/avatars/", "/uploads/avatars/" in url, url)
+            cek("profil auth dokter ikut foto baru", c.get("/api/auth/profile", headers=HD).json().get("avatarUrl") == url)
+            r = c.post("/api/doctor/me/avatar", headers=HD, files={"image": ("a.txt", b"bukan gambar", "text/plain")})
+            cek("upload bukan gambar -> 400", r.status_code == 400, str(r.status_code))
+            r = c.post("/api/doctor/me/avatar", headers=HP30, files={"image": ("a.jpg", gambar_jpeg(), "image/jpeg")})
+            cek("pasien upload foto dokter -> 403", r.status_code == 403, str(r.status_code))
+        except Exception as exc:  # noqa: BLE001
+            cek("profil dokter", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            c.patch("/api/doctor/me", headers=HD, json={
+                "bio": asli30.get("bio") or "", "price": asli30.get("price") or 0, "hospital": asli30.get("hospital") or "",
+            })
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

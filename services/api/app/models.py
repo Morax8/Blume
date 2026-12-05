@@ -62,6 +62,8 @@ class Doctor(Base):
     rating: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_online: Mapped[bool] = mapped_column(Boolean, default=False)
     price: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Bio singkat yang diisi dokter sendiri (tampil ke pasien).
+    bio: Mapped[str | None] = mapped_column(String(300), nullable=True)
     # Akun login dokter (users.role == 'doctor'); null bila belum punya akun.
     user_id: Mapped[str | None] = mapped_column(
         ForeignKey("users.id"), nullable=True, unique=True
