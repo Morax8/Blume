@@ -325,40 +325,32 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
   const hasScanChip = doctorMode && appointment?.detection != null;
 
   return (
-    <BandScreen
-      level="sub"
-      title={doctorMode ? patientName : doctorName ?? 'Chat Dokter'}
-      onBack={() => navigation.goBack()}
-      below={
-        hasScanChip ? (
-          <Pressable
-            testID="chat-scan"
-            onPress={() => navigation.navigate('DoctorScanDetail', { appointmentId })}
-            style={styles.scanChip}>
-            <Ionicons name="image-outline" size={14} color={Colors.link} />
-            <Text style={styles.scanChipText}>Lihat scan</Text>
-          </Pressable>
-        ) : null
-      }
-      sheetStyle={styles.sheetPadding}>
-      {/* Sheet: loading / error / pesan + input */}
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={insets.top + HEADER_HEIGHT + (hasScanChip ? SCAN_CHIP_HEIGHT : 0)}>
+    // KeyboardAvoidingView membungkus seluruh layar (frame sejajar jendela),
+    // jadi tidak perlu offset tinggi pita.
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <BandScreen
+        level="sub"
+        title={doctorMode ? patientName : doctorName ?? 'Chat Dokter'}
+        onBack={() => navigation.goBack()}
+        below={
+          hasScanChip ? (
+            <Pressable
+              testID="chat-scan"
+              onPress={() => navigation.navigate('DoctorScanDetail', { appointmentId })}
+              style={styles.scanChip}>
+              <Ionicons name="image-outline" size={14} color={Colors.link} />
+              <Text style={styles.scanChipText}>Lihat scan</Text>
+            </Pressable>
+          ) : null
+        }
+        sheetStyle={styles.sheetPadding}>
         {renderBody()}
-      </KeyboardAvoidingView>
-    </BandScreen>
+      </BandScreen>
+    </KeyboardAvoidingView>
   );
 };
-
-/**
- * Tinggi pita sub (Header: paddingTop sm + tombol 45 + paddingBottom sm, lalu
- * jarak sheet md) di bawah safe-area; dipakai offset keyboard iOS.
- */
-const HEADER_HEIGHT = Spacing.sm + 45 + Spacing.sm + Spacing.md;
-/** Tinggi chip "Lihat scan" di bawah judul (mode dokter). */
-const SCAN_CHIP_HEIGHT = 28;
 
 const styles = StyleSheet.create({
   scanChip: {

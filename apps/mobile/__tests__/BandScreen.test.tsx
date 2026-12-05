@@ -3,7 +3,7 @@
  */
 
 import React from 'react';
-import { Text } from 'react-native';
+import { KeyboardAvoidingView, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { BandScreen } from '../src/components/common/BandScreen';
 import { SubScreen } from '../src/components/common/SubScreen';
@@ -71,4 +71,14 @@ test('SubScreen tanpa onBack jadi root, dengan onBack jadi sub', async () => {
     </SubScreen>,
   );
   expect(backButtons(sub)).toHaveLength(1);
+});
+
+test('SubScreen: keyboard avoiding membungkus seluruh layar (pita ikut)', async () => {
+  const r = await render(
+    <SubScreen title="Edit Profil" onBack={() => {}}>
+      x
+    </SubScreen>,
+  );
+  const kav = r.root.findByType(KeyboardAvoidingView);
+  expect(kav.findAllByType(BandScreen)).toHaveLength(1);
 });

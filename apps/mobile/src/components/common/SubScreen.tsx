@@ -27,10 +27,12 @@ export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children })
   const insets = useSafeAreaInsets();
 
   return (
-    <BandScreen level={onBack ? 'sub' : 'root'} title={title} onBack={onBack}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // KeyboardAvoidingView membungkus seluruh layar: frame-nya sejajar jendela,
+    // jadi tidak perlu offset tinggi pita.
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <BandScreen level={onBack ? 'sub' : 'root'} title={title} onBack={onBack}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -39,8 +41,8 @@ export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children })
           ]}>
           {children}
         </ScrollView>
-      </KeyboardAvoidingView>
-    </BandScreen>
+      </BandScreen>
+    </KeyboardAvoidingView>
   );
 };
 

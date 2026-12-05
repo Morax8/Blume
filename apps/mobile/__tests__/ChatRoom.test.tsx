@@ -4,6 +4,8 @@
 
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { KeyboardAvoidingView } from 'react-native';
+import { BandScreen } from '../src/components/common/BandScreen';
 import { ChatRoomScreen } from '../src/screens/consultation/ChatRoomScreen';
 import { appointmentService } from '../src/services/appointmentService';
 import { chatService } from '../src/services/chatService';
@@ -252,4 +254,11 @@ describe('ChatRoomScreen — akun dokter', () => {
     );
     expect(bubbles[0].props.isMine).toBe(true);
   });
+});
+
+test('keyboard avoiding membungkus seluruh layar (pita ikut), tanpa offset manual', async () => {
+  const renderer = await renderChat('active');
+  const kav = renderer.root.findByType(KeyboardAvoidingView);
+  expect(kav.findAllByType(BandScreen)).toHaveLength(1);
+  expect(kav.props.keyboardVerticalOffset ?? 0).toBe(0);
 });
