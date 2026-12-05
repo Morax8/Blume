@@ -15,6 +15,8 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;
   /** Akun dokter (user.role === 'doctor'). */
   Doctor: NavigatorScreenParams<DoctorTabParamList>;
+  /** Pusat notifikasi (pasien dan dokter, setelah login). */
+  NotificationCenter: undefined;
 };
 
 /**

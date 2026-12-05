@@ -20,6 +20,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { NotificationBell } from '../../components/common/NotificationBell';
 import { SubScreen } from '../../components/common/SubScreen';
 import { AttachedScan } from '../../components/consultation/AttachedScan';
 import { DayChips } from '../../components/consultation/DayChips';
@@ -83,7 +84,14 @@ export const DoctorScheduleScreen: React.FC<Props> = ({ navigation }) => {
     });
 
   return (
-    <SubScreen title="Jadwal Konsultasi">
+    <SubScreen
+      title="Jadwal Konsultasi"
+      right={
+        <NotificationBell
+          onPress={() => navigation.navigate('NotificationCenter' as never)}
+        />
+      }
+    >
       <DayChips days={days} selectedKey={dayKey} onSelect={setDayKey} />
 
       <View style={styles.list}>

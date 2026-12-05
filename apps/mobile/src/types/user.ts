@@ -186,3 +186,23 @@ export interface ConsultationNote extends NoteFields {
   /** Batas edit (ISO UTC): 7 hari setelah sesi selesai. */
   editableUntil: string;
 }
+
+export type NotificationKind =
+  | 'booking_new'
+  | 'booking_cancelled'
+  | 'message'
+  | 'note_published'
+  | 'session_soon';
+
+/** Notifikasi di dalam app. */
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  targetType?: 'appointment' | 'room' | null;
+  targetId?: string | null;
+  read: boolean;
+  /** ISO UTC (waktu kejadian terakhir). */
+  createdAt: string;
+}

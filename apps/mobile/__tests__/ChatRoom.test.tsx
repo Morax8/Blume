@@ -300,3 +300,12 @@ describe('ChatRoomScreen — chip scan ikut booking acuan', () => {
     expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', { appointmentId: 'a2' });
   });
 });
+
+test('keluar dari chat tidak memutus socket (dipakai notifikasi selama login)', async () => {
+  const renderer = await renderChat('active');
+  await ReactTestRenderer.act(async () => {
+    renderer.unmount();
+  });
+  expect(socketService.disconnect).not.toHaveBeenCalled();
+  expect(socketService.leaveRoom).toHaveBeenCalledWith('room1');
+});

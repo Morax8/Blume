@@ -207,7 +207,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
       socketService.offMessage();
       socketService.offConnectError();
       socketService.offConnect();
-      socketService.disconnect();
+      // Socket tetap terbuka: dipakai notifikasi selama login (useLiveNotifications).
     };
   }, [doctorId, appointmentId, doctorMode, currentUser?.id, loadAppointment]);
 

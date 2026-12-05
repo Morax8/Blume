@@ -20,10 +20,17 @@ interface SubScreenProps {
   title: string;
   /** Tanpa onBack (mis. layar root tab) tombol back tidak ditampilkan. */
   onBack?: () => void;
+  /** Elemen di kanan pita (mis. lonceng notifikasi di tab root). */
+  right?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children }) => {
+export const SubScreen: React.FC<SubScreenProps> = ({
+  title,
+  onBack,
+  right,
+  children,
+}) => {
   const insets = useSafeAreaInsets();
 
   return (
@@ -31,14 +38,21 @@ export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children })
     // jadi tidak perlu offset tinggi pita.
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <BandScreen level={onBack ? 'sub' : 'root'} title={title} onBack={onBack}>
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <BandScreen
+        level={onBack ? 'sub' : 'root'}
+        title={title}
+        onBack={onBack}
+        right={right}
+      >
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.content,
             { paddingBottom: insets.bottom + Spacing.xl },
-          ]}>
+          ]}
+        >
           {children}
         </ScrollView>
       </BandScreen>

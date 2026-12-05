@@ -11,6 +11,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthNavigator } from './AuthNavigator';
 import { DoctorTabNavigator } from './DoctorTabNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
+import { useLiveNotifications } from '../hooks/useLiveNotifications';
+import { NotificationCenterScreen } from '../screens/common/NotificationCenterScreen';
 import { useAuthStore } from '../store/useAuthStore';
 import { isDoctor } from '../types/user';
 import type { RootStackParamList } from '../types/navigation';
@@ -18,9 +20,14 @@ import type { RootStackParamList } from '../types/navigation';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   // Sesi lama tanpa role dianggap pasien.
-  const doctor = useAuthStore((state) => isDoctor(state.user));
+  const doctor = useAuthStore(state => isDoctor(state.user));
+  const token = useAuthStore(state =>
+    state.isAuthenticated ? state.token : null,
+  );
+  // Socket + badge notifikasi hidup selama login.
+  useLiveNotifications(token);
 
   return (
     <NavigationContainer>
@@ -32,6 +39,12 @@ export const RootNavigator: React.FC = () => {
         ) : (
           <Stack.Screen name="Auth" component={AuthNavigator} />
         )}
+        {isAuthenticated ? (
+          <Stack.Screen
+            name="NotificationCenter"
+            component={NotificationCenterScreen}
+          />
+        ) : null}
       </Stack.Navigator>
     </NavigationContainer>
   );
