@@ -31,11 +31,11 @@ import {
   Spacing,
 } from '../../utils/constants';
 import { nextDays } from '../../utils/wib';
-import type { DoctorProfileStackParamList } from '../../types/navigation';
+import type { DoctorScheduleStackParamList } from '../../types/navigation';
 import type { PracticeSchedule } from '../../types/user';
 
 type Props = NativeStackScreenProps<
-  DoctorProfileStackParamList,
+  DoctorScheduleStackParamList,
   'DoctorPracticeSchedule'
 >;
 

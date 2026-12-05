@@ -92,6 +92,32 @@ export const DoctorScheduleScreen: React.FC<Props> = ({ navigation }) => {
         />
       }
     >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Atur jam praktik"
+        onPress={() => navigation.navigate('DoctorPracticeSchedule')}
+        style={({ pressed }) => [styles.practice, pressed && styles.pressed]}
+      >
+        <View style={styles.practiceIcon}>
+          <Ionicons
+            name="time-outline"
+            size={20}
+            color={Colors.textOnSecondary}
+          />
+        </View>
+        <View style={styles.practiceText}>
+          <Text style={styles.practiceTitle}>Jam praktik</Text>
+          <Text style={styles.practiceSub}>
+            Atur hari aktif, jam buka, dan tanggal tutup
+          </Text>
+        </View>
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={Colors.textSecondary}
+        />
+      </Pressable>
+
       <DayChips days={days} selectedKey={dayKey} onSelect={setDayKey} />
 
       <View style={styles.list}>
@@ -172,6 +198,42 @@ export const DoctorScheduleScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+  practice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+    borderRadius: 16,
+    backgroundColor: Colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.border,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  practiceIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.secondary,
+  },
+  practiceText: {
+    flex: 1,
+    gap: 2,
+  },
+  practiceTitle: {
+    fontSize: FontSize.md,
+    fontFamily: FontFamily.semiBold,
+    color: Colors.text,
+  },
+  practiceSub: {
+    fontSize: FontSize.xs,
+    fontFamily: FontFamily.regular,
+    color: Colors.textSecondary,
+  },
   list: {
     marginTop: Spacing.lg,
   },

@@ -18,6 +18,7 @@ import { DoctorPracticeScheduleScreen } from '../screens/doctor/DoctorPracticeSc
 import { DoctorProfileScreen } from '../screens/doctor/DoctorProfileScreen';
 import { DoctorScanDetailScreen } from '../screens/doctor/DoctorScanDetailScreen';
 import { DoctorScheduleScreen } from '../screens/doctor/DoctorScheduleScreen';
+import { isTabBarHidden } from './tabBarVisibility';
 import { Colors, FontSize, Spacing } from '../utils/constants';
 import type {
   DoctorChatStackParamList,
@@ -57,6 +58,10 @@ function ScheduleStackNavigator(): React.JSX.Element {
         component={DoctorScanDetailScreen}
       />
       <ScheduleStack.Screen name="DoctorChatRoom" component={ChatRoomScreen} />
+      <ScheduleStack.Screen
+        name="DoctorPracticeSchedule"
+        component={DoctorPracticeScheduleScreen}
+      />
     </ScheduleStack.Navigator>
   );
 }
@@ -93,10 +98,6 @@ function ProfileStackNavigator(): React.JSX.Element {
         component={DoctorEditProfileScreen}
       />
       <ProfileStack.Screen
-        name="DoctorPracticeSchedule"
-        component={DoctorPracticeScheduleScreen}
-      />
-      <ProfileStack.Screen
         name="DoctorChangePassword"
         component={DoctorChangePasswordScreen}
       />
@@ -111,12 +112,14 @@ export const DoctorTabNavigator: React.FC = () => (
       tabBarActiveTintColor: Colors.tabActive,
       tabBarInactiveTintColor: Colors.tabInactive,
       tabBarLabelStyle: { fontSize: FontSize.xs, fontWeight: '600' },
-      tabBarStyle: {
-        paddingTop: Spacing.xs,
-        backgroundColor: Colors.card,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.border,
-      },
+      tabBarStyle: isTabBarHidden(route)
+        ? { display: 'none' }
+        : {
+            paddingTop: Spacing.xs,
+            backgroundColor: Colors.card,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: Colors.border,
+          },
       // eslint-disable-next-line react/no-unstable-nested-components
       tabBarIcon: ({ color, size }) => (
         <Ionicons name={TAB_ICONS[route.name]} size={size} color={color} />

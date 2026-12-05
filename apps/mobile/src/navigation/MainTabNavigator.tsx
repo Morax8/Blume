@@ -30,6 +30,7 @@ import { NotificationsScreen } from '../screens/profile/NotificationsScreen';
 import { PrivacySecurityScreen } from '../screens/profile/PrivacySecurityScreen';
 import { AboutScreen } from '../screens/profile/AboutScreen';
 import { HelpScreen } from '../screens/profile/HelpScreen';
+import { isTabBarHidden } from './tabBarVisibility';
 import { Colors, FontSize, Spacing } from '../utils/constants';
 import type {
   ConsultationStackParamList,
@@ -44,7 +45,8 @@ import type {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const ScanStack = createNativeStackNavigator<ScanStackParamList>();
-const ConsultationStack = createNativeStackNavigator<ConsultationStackParamList>();
+const ConsultationStack =
+  createNativeStackNavigator<ConsultationStackParamList>();
 const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
 const ScheduleStack = createNativeStackNavigator<ScheduleStackParamList>();
 
@@ -80,7 +82,10 @@ function ScanStackNavigator(): React.JSX.Element {
 function ConsultationStackNavigator(): React.JSX.Element {
   return (
     <ConsultationStack.Navigator screenOptions={{ headerShown: false }}>
-      <ConsultationStack.Screen name="DoctorList" component={DoctorListScreen} />
+      <ConsultationStack.Screen
+        name="DoctorList"
+        component={DoctorListScreen}
+      />
       <ConsultationStack.Screen name="Booking" component={BookingScreen} />
     </ConsultationStack.Navigator>
   );
@@ -89,9 +94,15 @@ function ConsultationStackNavigator(): React.JSX.Element {
 function ScheduleStackNavigator(): React.JSX.Element {
   return (
     <ScheduleStack.Navigator screenOptions={{ headerShown: false }}>
-      <ScheduleStack.Screen name="MyAppointments" component={MyAppointmentsScreen} />
+      <ScheduleStack.Screen
+        name="MyAppointments"
+        component={MyAppointmentsScreen}
+      />
       <ScheduleStack.Screen name="ChatRoom" component={ChatRoomScreen} />
-      <ScheduleStack.Screen name="AppointmentDetail" component={AppointmentDetailScreen} />
+      <ScheduleStack.Screen
+        name="AppointmentDetail"
+        component={AppointmentDetailScreen}
+      />
     </ScheduleStack.Navigator>
   );
 }
@@ -101,8 +112,14 @@ function ProfileStackNavigator(): React.JSX.Element {
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="Profile" component={ProfileScreen} />
       <ProfileStack.Screen name="EditProfile" component={EditProfileScreen} />
-      <ProfileStack.Screen name="Notifications" component={NotificationsScreen} />
-      <ProfileStack.Screen name="PrivacySecurity" component={PrivacySecurityScreen} />
+      <ProfileStack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+      />
+      <ProfileStack.Screen
+        name="PrivacySecurity"
+        component={PrivacySecurityScreen}
+      />
       <ProfileStack.Screen name="Help" component={HelpScreen} />
       <ProfileStack.Screen name="About" component={AboutScreen} />
     </ProfileStack.Navigator>
@@ -110,8 +127,13 @@ function ProfileStackNavigator(): React.JSX.Element {
 }
 
 /** Tombol Scan bulat menonjol di tengah navbar. */
-const renderScanTabButton = (props: BottomTabBarButtonProps): React.JSX.Element => (
-  <ScanTabButton onPress={props.onPress} accessibilityState={props.accessibilityState} />
+const renderScanTabButton = (
+  props: BottomTabBarButtonProps,
+): React.JSX.Element => (
+  <ScanTabButton
+    onPress={props.onPress}
+    accessibilityState={props.accessibilityState}
+  />
 );
 
 export const MainTabNavigator: React.FC = () => (
@@ -121,17 +143,20 @@ export const MainTabNavigator: React.FC = () => (
       tabBarActiveTintColor: Colors.tabActive,
       tabBarInactiveTintColor: Colors.tabInactive,
       tabBarLabelStyle: { fontSize: FontSize.xs, fontWeight: '600' },
-      tabBarStyle: {
-        paddingTop: Spacing.xs,
-        backgroundColor: Colors.card,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: Colors.border,
-      },
+      tabBarStyle: isTabBarHidden(route)
+        ? { display: 'none' }
+        : {
+            paddingTop: Spacing.xs,
+            backgroundColor: Colors.card,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: Colors.border,
+          },
       // eslint-disable-next-line react/no-unstable-nested-components
       tabBarIcon: ({ color, size }) => (
         <Ionicons name={TAB_ICONS[route.name]} size={size} color={color} />
       ),
-    })}>
+    })}
+  >
     <Tab.Screen
       name="HomeTab"
       component={HomeStackNavigator}

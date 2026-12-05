@@ -47,7 +47,12 @@ function appt(
 const DATA = [
   appt('a1', 'active', '2030-01-01T02:00:00Z', {
     note: 'gatal di lengan',
-    detection: { id: 'd1', diseaseName: 'Herpes Zoster', confidence: 0.167, imageUrl: 'http://x/a.jpg' },
+    detection: {
+      id: 'd1',
+      diseaseName: 'Herpes Zoster',
+      confidence: 0.167,
+      imageUrl: 'http://x/a.jpg',
+    },
   }),
   appt('a2', 'upcoming', '2030-01-01T03:00:00Z'),
   appt('a3', 'cancelled', '2030-01-01T04:00:00Z'),
@@ -55,9 +60,10 @@ const DATA = [
 
 async function renderScreen() {
   const navigate = jest.fn();
-  const props = { navigation: { navigate }, route: {} } as unknown as React.ComponentProps<
-    typeof DoctorScheduleScreen
-  >;
+  const props = {
+    navigation: { navigate },
+    route: {},
+  } as unknown as React.ComponentProps<typeof DoctorScheduleScreen>;
   const renderer = await render(<DoctorScheduleScreen {...props} />);
   return { renderer, navigate };
 }
@@ -68,6 +74,13 @@ beforeEach(() => {
 });
 
 describe('DoctorScheduleScreen', () => {
+  test('tombol Jam praktik membuka pengaturan jam praktik', async () => {
+    const { renderer, navigate } = await renderScreen();
+    expect(screenText(renderer)).toContain('Jam praktik');
+    await press(renderer, 'Jam praktik');
+    expect(navigate).toHaveBeenCalledWith('DoctorPracticeSchedule');
+  });
+
   test('memuat jadwal hari ini dan menampilkan pasien, jam, catatan, fase', async () => {
     const { renderer } = await renderScreen();
     expect(listAppointments).toHaveBeenCalledWith(wibDateKey(new Date()));
@@ -94,12 +107,15 @@ describe('DoctorScheduleScreen', () => {
   test('tap scan terlampir membuka detail scan', async () => {
     const { renderer, navigate } = await renderScreen();
     const node = renderer.root.find(
-      (n) => n.props.testID === 'scan-a1' && typeof n.props.onPress === 'function',
+      n =>
+        n.props.testID === 'scan-a1' && typeof n.props.onPress === 'function',
     );
     await ReactTestRenderer.act(async () => {
       node.props.onPress();
     });
-    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', { appointmentId: 'a1' });
+    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', {
+      appointmentId: 'a1',
+    });
   });
 
   test('ganti hari memuat jadwal hari itu', async () => {
@@ -119,10 +135,12 @@ describe('DoctorScheduleScreen', () => {
 test('menekan kartu booking membuka detail booking', async () => {
   const { renderer, navigate } = await renderScreen();
   const card = renderer.root.find(
-    (n) => n.props.testID === 'appt-a2' && typeof n.props.onPress === 'function',
+    n => n.props.testID === 'appt-a2' && typeof n.props.onPress === 'function',
   );
   await ReactTestRenderer.act(async () => {
     card.props.onPress();
   });
-  expect(navigate).toHaveBeenCalledWith('DoctorAppointmentDetail', { appointmentId: 'a2' });
+  expect(navigate).toHaveBeenCalledWith('DoctorAppointmentDetail', {
+    appointmentId: 'a2',
+  });
 });

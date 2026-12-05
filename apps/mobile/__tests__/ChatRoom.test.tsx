@@ -12,7 +12,12 @@ import { chatService } from '../src/services/chatService';
 import { doctorPortalService } from '../src/services/doctorPortalService';
 import { socketService } from '../src/services/socketService';
 import { useAuthStore } from '../src/store/useAuthStore';
-import type { Appointment, AppointmentPhase, ChatMessage } from '../src/types/user';
+import type {
+  Appointment,
+  AppointmentPhase,
+  ChatMessage,
+} from '../src/types/user';
+import { formatDayLabel } from '../src/utils/formatters';
 import { render, screenText } from '../test-utils/rendererUtils';
 
 jest.mock('../src/services/chatService', () => ({
@@ -58,7 +63,12 @@ const history: ChatMessage = {
 };
 
 function appt(phase: AppointmentPhase): Appointment {
-  const serverNow = { upcoming: '2029-12-31T00:00:00Z', active: '2030-01-01T02:05:00Z', finished: '2030-01-01T03:00:00Z', cancelled: '2029-12-31T00:00:00Z' }[phase];
+  const serverNow = {
+    upcoming: '2029-12-31T00:00:00Z',
+    active: '2030-01-01T02:05:00Z',
+    finished: '2030-01-01T03:00:00Z',
+    cancelled: '2029-12-31T00:00:00Z',
+  }[phase];
   return {
     id: 'a1',
     doctorId: 'dr1',
@@ -75,23 +85,29 @@ async function renderChat(phase: AppointmentPhase) {
   getAppointment.mockResolvedValue(appt(phase));
   const props = {
     navigation: { goBack: jest.fn() },
-    route: { params: { doctorId: 'dr1', doctorName: 'dr. Sarah', appointmentId: 'a1' } },
+    route: {
+      params: { doctorId: 'dr1', doctorName: 'dr. Sarah', appointmentId: 'a1' },
+    },
   } as unknown as React.ComponentProps<typeof ChatRoomScreen>;
   return render(<ChatRoomScreen {...props} />);
 }
 
 function byTestId(renderer: ReactTestRenderer.ReactTestRenderer, id: string) {
-  const nodes = renderer.root.findAll((n) => n.props.testID === id);
+  const nodes = renderer.root.findAll(n => n.props.testID === id);
   return nodes[nodes.length - 1];
 }
 
-async function typeAndSend(renderer: ReactTestRenderer.ReactTestRenderer, text: string) {
+async function typeAndSend(
+  renderer: ReactTestRenderer.ReactTestRenderer,
+  text: string,
+) {
   await ReactTestRenderer.act(async () => {
     byTestId(renderer, 'chat-input').props.onChangeText(text);
   });
   await ReactTestRenderer.act(async () => {
     const sends = renderer.root.findAll(
-      (n) => n.props.testID === 'chat-send' && typeof n.props.onPress === 'function',
+      n =>
+        n.props.testID === 'chat-send' && typeof n.props.onPress === 'function',
     );
     await sends[sends.length - 1].props.onPress();
   });
@@ -99,8 +115,15 @@ async function typeAndSend(renderer: ReactTestRenderer.ReactTestRenderer, text: 
 
 beforeEach(() => {
   jest.clearAllMocks();
-  useAuthStore.setState({ user: { id: 'u1', name: 'Alex', email: 'a@b.c' } } as never);
-  getOrCreateRoom.mockResolvedValue({ id: 'room1', userId: 'u1', doctorId: 'dr1', createdAt: '' });
+  useAuthStore.setState({
+    user: { id: 'u1', name: 'Alex', email: 'a@b.c' },
+  } as never);
+  getOrCreateRoom.mockResolvedValue({
+    id: 'room1',
+    userId: 'u1',
+    doctorId: 'dr1',
+    createdAt: '',
+  });
   getMessages.mockResolvedValue([history]);
   sendMessage.mockResolvedValue({ ok: true });
 });
@@ -117,20 +140,42 @@ describe('ChatRoomScreen — jendela sesi', () => {
       const text = screenText(renderer);
       expect(text).toContain(banner);
       expect(text).toContain('pesan lama');
-      expect(byTestId(renderer, 'chat-input').props.editable).toBe(false);
+      // Di luar sesi kolom ketik diganti bar terkunci.
+      expect(
+        renderer.root.findAll(n => n.props.testID === 'chat-input'),
+      ).toHaveLength(0);
+      expect(byTestId(renderer, 'chat-locked')).toBeDefined();
     },
   );
+
+  test('header: nama lawan bicara dan status sesi', async () => {
+    const renderer = await renderChat('active');
+    const text = screenText(renderer);
+    expect(text).toContain('dr. Sarah');
+    expect(text).toContain('Sesi berlangsung · sampai 09:30 WIB');
+  });
+
+  test('pesan dipisah per hari dengan label tanggal', async () => {
+    const renderer = await renderChat('active');
+    expect(screenText(renderer)).toContain(formatDayLabel(history.createdAt));
+  });
 
   test('fase active: kirim sukses memanggil sendMessage dan mengosongkan input', async () => {
     const renderer = await renderChat('active');
     expect(byTestId(renderer, 'chat-input').props.editable).toBe(true);
     await typeAndSend(renderer, 'halo dok');
-    expect(sendMessage).toHaveBeenCalledWith({ roomId: 'room1', content: 'halo dok' });
+    expect(sendMessage).toHaveBeenCalledWith({
+      roomId: 'room1',
+      content: 'halo dok',
+    });
     expect(byTestId(renderer, 'chat-input').props.value).toBe('');
   });
 
   test('[RF 4] ack ditolak: teks tetap di input, pesan error tampil, fase dimuat ulang', async () => {
-    sendMessage.mockResolvedValue({ ok: false, error: 'sesi_belum_dibuka_atau_selesai' });
+    sendMessage.mockResolvedValue({
+      ok: false,
+      error: 'sesi_belum_dibuka_atau_selesai',
+    });
     const renderer = await renderChat('active');
     await typeAndSend(renderer, 'halo dok');
     expect(byTestId(renderer, 'chat-input').props.value).toBe('halo dok');
@@ -151,7 +196,12 @@ describe('ChatRoomScreen — koneksi', () => {
   test('pesan masuk dengan id sama tidak muncul dua kali', async () => {
     const renderer = await renderChat('active');
     const handler = onMessage.mock.calls[0][0] as (m: ChatMessage) => void;
-    const incoming: ChatMessage = { ...history, id: 'm2', senderId: 'dr1', content: 'balasan dokter' };
+    const incoming: ChatMessage = {
+      ...history,
+      id: 'm2',
+      senderId: 'dr1',
+      content: 'balasan dokter',
+    };
     await ReactTestRenderer.act(async () => {
       handler(incoming);
       handler(incoming);
@@ -187,10 +237,16 @@ describe('ChatRoomScreen — akun dokter', () => {
     endsAt: '2030-01-01T02:30:00Z',
     phase,
     status: 'booked',
-    serverNow: phase === 'active' ? '2030-01-01T02:05:00Z' : '2030-01-01T03:00:00Z',
+    serverNow:
+      phase === 'active' ? '2030-01-01T02:05:00Z' : '2030-01-01T03:00:00Z',
     patient: { id: 'p1', name: 'Budi' },
     detection: withScan
-      ? { id: 'd1', diseaseName: 'Herpes Zoster', confidence: 0.167, imageUrl: 'http://x/a.jpg' }
+      ? {
+          id: 'd1',
+          diseaseName: 'Herpes Zoster',
+          confidence: 0.167,
+          imageUrl: 'http://x/a.jpg',
+        }
       : null,
   });
   const getDoctorAppt = doctorPortalService.getAppointment as jest.Mock;
@@ -198,10 +254,21 @@ describe('ChatRoomScreen — akun dokter', () => {
 
   async function renderDoctorChat(phase: AppointmentPhase, withScan = true) {
     useAuthStore.setState({
-      user: { id: 'du1', name: 'dr. Anindya', email: 'anindya@blume.id', role: 'doctor', doctorId: 'dr1' },
+      user: {
+        id: 'du1',
+        name: 'dr. Anindya',
+        email: 'anindya@blume.id',
+        role: 'doctor',
+        doctorId: 'dr1',
+      },
     } as never);
     getDoctorAppt.mockResolvedValue(doctorAppt(phase, withScan));
-    openRoom.mockResolvedValue({ id: 'room1', userId: 'p1', doctorId: 'dr1', createdAt: '' });
+    openRoom.mockResolvedValue({
+      id: 'room1',
+      userId: 'p1',
+      doctorId: 'dr1',
+      createdAt: '',
+    });
     const navigate = jest.fn();
     const props = {
       navigation: { goBack: jest.fn(), navigate },
@@ -224,33 +291,46 @@ describe('ChatRoomScreen — akun dokter', () => {
     const { renderer, navigate } = await renderDoctorChat('active');
     expect(screenText(renderer)).toContain('Budi');
     const chip = renderer.root.find(
-      (n) => n.props.testID === 'chat-scan' && typeof n.props.onPress === 'function',
+      n =>
+        n.props.testID === 'chat-scan' && typeof n.props.onPress === 'function',
     );
     await ReactTestRenderer.act(async () => {
       chip.props.onPress();
     });
-    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', { appointmentId: 'a1' });
+    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', {
+      appointmentId: 'a1',
+    });
   });
 
   test('tanpa scan terlampir: chip tidak tampil', async () => {
     const { renderer } = await renderDoctorChat('active', false);
-    expect(renderer.root.findAll((n) => n.props.testID === 'chat-scan')).toHaveLength(0);
+    expect(
+      renderer.root.findAll(n => n.props.testID === 'chat-scan'),
+    ).toHaveLength(0);
   });
 
   test('fase finished: input terkunci dan banner sesi selesai', async () => {
     const { renderer } = await renderDoctorChat('finished');
     expect(screenText(renderer)).toContain('Sesi selesai');
-    expect(byTestId(renderer, 'chat-input').props.editable).toBe(false);
+    expect(
+      renderer.root.findAll(n => n.props.testID === 'chat-input'),
+    ).toHaveLength(0);
   });
 
   test('pesan realtime dari akun dokter sendiri tampil sebagai milik sendiri', async () => {
     const { renderer } = await renderDoctorChat('active');
     const handler = onMessage.mock.calls[0][0];
     await ReactTestRenderer.act(async () => {
-      handler({ id: 'm9', roomId: 'room1', senderId: 'du1', content: 'halo pasien', createdAt: '2030-01-01T02:06:00Z' });
+      handler({
+        id: 'm9',
+        roomId: 'room1',
+        senderId: 'du1',
+        content: 'halo pasien',
+        createdAt: '2030-01-01T02:06:00Z',
+      });
     });
     const bubbles = renderer.root.findAll(
-      (n) => n.props.message?.id === 'm9' && n.props.isMine !== undefined,
+      n => n.props.message?.id === 'm9' && n.props.isMine !== undefined,
     );
     expect(bubbles[0].props.isMine).toBe(true);
   });
@@ -268,7 +348,13 @@ describe('ChatRoomScreen — chip scan ikut booking acuan', () => {
     const getDoctorAppt = doctorPortalService.getAppointment as jest.Mock;
     const openRoom = doctorPortalService.openRoom as jest.Mock;
     useAuthStore.setState({
-      user: { id: 'du1', name: 'dr. Anindya', email: 'anindya@blume.id', role: 'doctor', doctorId: 'dr1' },
+      user: {
+        id: 'du1',
+        name: 'dr. Anindya',
+        email: 'anindya@blume.id',
+        role: 'doctor',
+        doctorId: 'dr1',
+      },
     } as never);
     const base = {
       startsAt: '2030-01-01T02:00:00Z',
@@ -280,10 +366,25 @@ describe('ChatRoomScreen — chip scan ikut booking acuan', () => {
     };
     getDoctorAppt.mockImplementation(async (id: string) =>
       id === 'a2'
-        ? { ...base, id: 'a2', detection: { id: 'd2', diseaseName: 'Eksim', confidence: 0.5, imageUrl: 'http://x/b.jpg' } }
+        ? {
+            ...base,
+            id: 'a2',
+            detection: {
+              id: 'd2',
+              diseaseName: 'Eksim',
+              confidence: 0.5,
+              imageUrl: 'http://x/b.jpg',
+            },
+          }
         : { ...base, id: 'a1', detection: null },
     );
-    openRoom.mockResolvedValue({ id: 'room1', userId: 'p1', doctorId: 'dr1', createdAt: '', referenceAppointmentId: 'a2' });
+    openRoom.mockResolvedValue({
+      id: 'room1',
+      userId: 'p1',
+      doctorId: 'dr1',
+      createdAt: '',
+      referenceAppointmentId: 'a2',
+    });
     const navigate = jest.fn();
     const props = {
       navigation: { goBack: jest.fn(), navigate },
@@ -292,12 +393,15 @@ describe('ChatRoomScreen — chip scan ikut booking acuan', () => {
     const renderer = await render(<ChatRoomScreen {...props} />);
     expect(getDoctorAppt).toHaveBeenCalledWith('a2');
     const chip = renderer.root.find(
-      (n) => n.props.testID === 'chat-scan' && typeof n.props.onPress === 'function',
+      n =>
+        n.props.testID === 'chat-scan' && typeof n.props.onPress === 'function',
     );
     await ReactTestRenderer.act(async () => {
       chip.props.onPress();
     });
-    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', { appointmentId: 'a2' });
+    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', {
+      appointmentId: 'a2',
+    });
   });
 });
 

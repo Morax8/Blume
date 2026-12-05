@@ -5,7 +5,12 @@
 import React from 'react';
 import { DoctorChatListScreen } from '../src/screens/doctor/DoctorChatListScreen';
 import { doctorPortalService } from '../src/services/doctorPortalService';
-import { press, render, screenText } from '../test-utils/rendererUtils';
+import {
+  changeText,
+  press,
+  render,
+  screenText,
+} from '../test-utils/rendererUtils';
 
 jest.mock('@react-navigation/native', () => {
   const ReactActual = require('react');
@@ -22,9 +27,10 @@ const listRooms = doctorPortalService.listRooms as jest.Mock;
 
 async function renderList() {
   const navigate = jest.fn();
-  const props = { navigation: { navigate }, route: {} } as unknown as React.ComponentProps<
-    typeof DoctorChatListScreen
-  >;
+  const props = {
+    navigation: { navigate },
+    route: {},
+  } as unknown as React.ComponentProps<typeof DoctorChatListScreen>;
   const renderer = await render(<DoctorChatListScreen {...props} />);
   return { renderer, navigate };
 }
@@ -48,27 +54,43 @@ test('menampilkan pasien, pesan terakhir, dan fase', async () => {
   const text = screenText(renderer);
   expect(text).toContain('Budi');
   expect(text).toContain('ok dok makasih');
-  expect(text).toContain('Sedang berlangsung');
+  // Sesi aktif ditandai lewat judul grup + titik status, bukan chip per baris.
+  expect(text).toContain('Sesi berlangsung');
 });
 
 test('tap percakapan membuka chat dengan booking acuan', async () => {
   listRooms.mockResolvedValue([
-    { roomId: 'r1', patient: { id: 'p1', name: 'Budi' }, appointmentId: 'a1', phase: 'upcoming' },
+    {
+      roomId: 'r1',
+      patient: { id: 'p1', name: 'Budi' },
+      appointmentId: 'a1',
+      phase: 'upcoming',
+    },
   ]);
   const { renderer, navigate } = await renderList();
   await press(renderer, 'Budi');
-  expect(navigate).toHaveBeenCalledWith('DoctorChatRoom', { appointmentId: 'a1', patientName: 'Budi' });
+  expect(navigate).toHaveBeenCalledWith('DoctorChatRoom', {
+    appointmentId: 'a1',
+    patientName: 'Budi',
+  });
 });
 
 test('percakapan tanpa booking acuan tidak bisa dibuka', async () => {
   listRooms.mockResolvedValue([
-    { roomId: 'r2', patient: { id: 'p2', name: 'Sari' }, appointmentId: null, phase: null },
+    {
+      roomId: 'r2',
+      patient: { id: 'p2', name: 'Sari' },
+      appointmentId: null,
+      phase: null,
+    },
   ]);
   const { renderer, navigate } = await renderList();
   const nodes = renderer.root.findAll(
-    (n) => n.props.testID === 'room-r2' && typeof n.props.onPress === 'function',
+    n => n.props.testID === 'room-r2' && typeof n.props.onPress === 'function',
   );
-  expect(nodes.length === 0 || nodes[nodes.length - 1].props.disabled === true).toBe(true);
+  expect(
+    nodes.length === 0 || nodes[nodes.length - 1].props.disabled === true,
+  ).toBe(true);
   expect(navigate).not.toHaveBeenCalled();
 });
 
@@ -76,4 +98,65 @@ test('kosong menampilkan pesan', async () => {
   listRooms.mockResolvedValue([]);
   const { renderer } = await renderList();
   expect(screenText(renderer)).toContain('Belum ada percakapan');
+});
+
+const ROOMS = [
+  {
+    roomId: 'r1',
+    patient: { id: 'p1', name: 'Budi Santoso' },
+    lastMessage: 'ok dok makasih',
+    lastMessageAt: '2030-01-01T02:10:00Z',
+    appointmentId: 'a1',
+    phase: 'finished',
+  },
+  {
+    roomId: 'r3',
+    patient: { id: 'p3', name: 'Citra Ayu' },
+    lastMessage: 'dok, sudah saya oles',
+    lastMessageAt: '2030-01-01T03:10:00Z',
+    appointmentId: 'a3',
+    phase: 'active',
+  },
+];
+
+test('sesi berlangsung dikelompokkan di atas, lengkap dengan inisial', async () => {
+  listRooms.mockResolvedValue(ROOMS);
+  const { renderer } = await renderList();
+  const text = screenText(renderer);
+  expect(text).toContain('Sesi berlangsung');
+  expect(text).toContain('Percakapan lain');
+  expect(text.indexOf('Citra Ayu')).toBeLessThan(text.indexOf('Budi Santoso'));
+  expect(text).toContain('CA');
+  expect(text).toContain('BS');
+});
+
+test('kolom cari menyaring pasien berdasarkan nama', async () => {
+  listRooms.mockResolvedValue(ROOMS);
+  const { renderer } = await renderList();
+  await changeText(renderer, 'chat-search', 'citra');
+  const text = screenText(renderer);
+  expect(text).toContain('Citra Ayu');
+  expect(text).not.toContain('Budi Santoso');
+  await changeText(renderer, 'chat-search', 'zzz');
+  expect(screenText(renderer)).toContain('Tidak ada pasien bernama "zzz"');
+});
+
+test('percakapan tanpa pesan diurutkan paling bawah', async () => {
+  listRooms.mockResolvedValue([
+    {
+      roomId: 'r9',
+      patient: { id: 'p9', name: 'Kosong' },
+      lastMessage: null,
+      lastMessageAt: null,
+      appointmentId: 'a9',
+      phase: 'finished',
+    },
+    ...ROOMS.map(r => ({ ...r, phase: 'finished' })),
+  ]);
+  const { renderer } = await renderList();
+  const text = screenText(renderer);
+  expect(text.indexOf('Kosong')).toBeGreaterThan(text.indexOf('Budi Santoso'));
+  expect(text.indexOf('Budi Santoso')).toBeGreaterThan(
+    text.indexOf('Citra Ayu'),
+  );
 });

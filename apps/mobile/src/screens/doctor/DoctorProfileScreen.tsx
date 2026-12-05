@@ -40,17 +40,9 @@ type Props = NativeStackScreenProps<
 const MENU: {
   label: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
-  route:
-    | 'DoctorEditProfile'
-    | 'DoctorPracticeSchedule'
-    | 'DoctorChangePassword';
+  route: 'DoctorEditProfile' | 'DoctorChangePassword';
 }[] = [
   { label: 'Edit profil', icon: 'create-outline', route: 'DoctorEditProfile' },
-  {
-    label: 'Jam praktik',
-    icon: 'time-outline',
-    route: 'DoctorPracticeSchedule',
-  },
   {
     label: 'Ganti password',
     icon: 'key-outline',

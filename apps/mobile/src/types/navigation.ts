@@ -36,7 +36,9 @@ export type AuthStackParamList = {
 export type MainTabParamList = {
   HomeTab: NavigatorScreenParams<HomeStackParamList> | undefined;
   ScanTab: NavigatorScreenParams<ScanStackParamList> | undefined;
-  ConsultationTab: NavigatorScreenParams<ConsultationStackParamList> | undefined;
+  ConsultationTab:
+    | NavigatorScreenParams<ConsultationStackParamList>
+    | undefined;
   ScheduleTab: NavigatorScreenParams<ScheduleStackParamList> | undefined;
   ProfileTab: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
@@ -76,9 +78,13 @@ export type ProfileStackParamList = {
 
 /** Bottom tabs akun dokter. */
 export type DoctorTabParamList = {
-  DoctorScheduleTab: NavigatorScreenParams<DoctorScheduleStackParamList> | undefined;
+  DoctorScheduleTab:
+    | NavigatorScreenParams<DoctorScheduleStackParamList>
+    | undefined;
   DoctorChatTab: NavigatorScreenParams<DoctorChatStackParamList> | undefined;
-  DoctorProfileTab: NavigatorScreenParams<DoctorProfileStackParamList> | undefined;
+  DoctorProfileTab:
+    | NavigatorScreenParams<DoctorProfileStackParamList>
+    | undefined;
 };
 
 export type DoctorScheduleStackParamList = {
@@ -86,13 +92,13 @@ export type DoctorScheduleStackParamList = {
   DoctorAppointmentDetail: { appointmentId: string };
   DoctorScanDetail: { appointmentId: string };
   DoctorChatRoom: { appointmentId: string; patientName: string };
+  DoctorPracticeSchedule: undefined;
 };
 
 export type DoctorProfileStackParamList = {
   DoctorProfile: undefined;
   DoctorEditProfile: undefined;
   DoctorChangePassword: undefined;
-  DoctorPracticeSchedule: undefined;
 };
 
 export type DoctorChatStackParamList = {

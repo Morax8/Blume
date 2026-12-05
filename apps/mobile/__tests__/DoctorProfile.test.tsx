@@ -15,9 +15,10 @@ const navigate = jest.fn();
 const renderProfile = () =>
   render(
     <DoctorProfileScreen
-      {...({ navigation: { navigate }, route: {} } as unknown as React.ComponentProps<
-        typeof DoctorProfileScreen
-      >)}
+      {...({
+        navigation: { navigate },
+        route: {},
+      } as unknown as React.ComponentProps<typeof DoctorProfileScreen>)}
     />,
   );
 
@@ -36,7 +37,13 @@ beforeEach(() => {
   useAuthStore.setState({
     token: 't',
     isAuthenticated: true,
-    user: { id: 'u1', name: 'dr. Anindya', email: 'anindya@blume.id', role: 'doctor', doctorId: 'dr1' },
+    user: {
+      id: 'u1',
+      name: 'dr. Anindya',
+      email: 'anindya@blume.id',
+      role: 'doctor',
+      doctorId: 'dr1',
+    },
   });
   getDoctorById.mockResolvedValue({
     id: 'dr1',
@@ -59,7 +66,9 @@ test('menampilkan profil dokter dari data dokter', async () => {
 
 test('saklar online memanggil setOnline(false)', async () => {
   const renderer = await renderProfile();
-  const sw = renderer.root.find((n) => n.props.testID === 'switch-online' && n.props.onValueChange);
+  const sw = renderer.root.find(
+    n => n.props.testID === 'switch-online' && n.props.onValueChange,
+  );
   expect(sw.props.value).toBe(true);
   await ReactTestRenderer.act(async () => {
     sw.props.onValueChange(false);
@@ -68,9 +77,11 @@ test('saklar online memanggil setOnline(false)', async () => {
 });
 
 test('Keluar meminta konfirmasi lalu logout', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
-    buttons?.find((b) => b.style === 'destructive')?.onPress?.();
-  });
+  const alert = jest
+    .spyOn(Alert, 'alert')
+    .mockImplementation((_t, _m, buttons) => {
+      buttons?.find(b => b.style === 'destructive')?.onPress?.();
+    });
   const renderer = await renderProfile();
   await press(renderer, 'Keluar');
   expect(alert).toHaveBeenCalled();
@@ -89,8 +100,7 @@ test('menu Edit profil dan Ganti password membuka layarnya', async () => {
   expect(navigate).toHaveBeenCalledWith('DoctorChangePassword');
 });
 
-test('menu Jam praktik membuka layar jam praktik', async () => {
+test('Jam praktik tidak lagi di menu Profil (pindah ke tab Jadwal)', async () => {
   const renderer = await renderProfile();
-  await press(renderer, 'Jam praktik');
-  expect(navigate).toHaveBeenCalledWith('DoctorPracticeSchedule');
+  expect(screenText(renderer)).not.toContain('Jam praktik');
 });
