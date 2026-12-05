@@ -39,6 +39,7 @@ import { socketService } from '../../services/socketService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
 import { currentPhase } from '../../utils/appointment';
+import { BandScreen } from '../../components/common/BandScreen';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatWibTime } from '../../utils/wib';
 import { isDoctor } from '../../types/user';
@@ -321,20 +322,15 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
     );
   };
 
+  const hasScanChip = doctorMode && appointment?.detection != null;
+
   return (
-    <View style={styles.flex}>
-      {/* Judul + back di atas latar hijau */}
-      <Pressable
-        onPress={() => navigation.goBack()}
-        hitSlop={8}
-        style={styles.backButton}>
-        <Ionicons name="chevron-back" size={24} color={Colors.text} />
-      </Pressable>
-      <View style={styles.titleWrap}>
-        <Text style={styles.title} numberOfLines={1}>
-          {doctorMode ? patientName : doctorName ?? 'Chat Dokter'}
-        </Text>
-        {doctorMode && appointment?.detection ? (
+    <BandScreen
+      level="sub"
+      title={doctorMode ? patientName : doctorName ?? 'Chat Dokter'}
+      onBack={() => navigation.goBack()}
+      below={
+        hasScanChip ? (
           <Pressable
             testID="chat-scan"
             onPress={() => navigation.navigate('DoctorScanDetail', { appointmentId })}
@@ -342,25 +338,33 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
             <Ionicons name="image-outline" size={14} color={Colors.link} />
             <Text style={styles.scanChipText}>Lihat scan</Text>
           </Pressable>
-        ) : null}
-      </View>
-
-      {/* Sheet putih: loading / error / pesan + input */}
+        ) : null
+      }
+      sheetStyle={styles.sheetPadding}>
+      {/* Sheet: loading / error / pesan + input */}
       <KeyboardAvoidingView
-        style={styles.sheet}
+        style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={insets.top + 48}>
+        keyboardVerticalOffset={insets.top + HEADER_HEIGHT + (hasScanChip ? SCAN_CHIP_HEIGHT : 0)}>
         {renderBody()}
       </KeyboardAvoidingView>
-    </View>
+    </BandScreen>
   );
 };
+
+/**
+ * Tinggi pita sub (Header: paddingTop sm + tombol 45 + paddingBottom sm, lalu
+ * jarak sheet md) di bawah safe-area; dipakai offset keyboard iOS.
+ */
+const HEADER_HEIGHT = Spacing.sm + 45 + Spacing.sm + Spacing.md;
+/** Tinggi chip "Lihat scan" di bawah judul (mode dokter). */
+const SCAN_CHIP_HEIGHT = 28;
 
 const styles = StyleSheet.create({
   scanChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     gap: 4,
     marginTop: Spacing.xs,
     paddingHorizontal: Spacing.sm + 2,
@@ -375,37 +379,8 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-    backgroundColor: Colors.band,
   },
-  backButton: {
-    position: 'absolute',
-    left: 12,
-    top: 40,
-    width: 45,
-    height: 45,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  titleWrap: {
-    position: 'absolute',
-    top: 45,
-    left: 64,
-    right: 31,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontFamily: FontFamily.semiBold,
-    letterSpacing: -0.5,
-    color: Colors.text,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.canvas,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
+  sheetPadding: {
     paddingHorizontal: 30,
     paddingTop: 24,
   },
