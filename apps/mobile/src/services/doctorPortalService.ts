@@ -8,9 +8,11 @@ import api from './api';
 import { buildImageFormData } from '../utils/imageFormData';
 import type {
   ChatRoom,
+  ConsultationNote,
   Doctor,
   DoctorAppointment,
   DoctorRoom,
+  NoteFields,
   PracticeSchedule,
 } from '../types/user';
 import type { DetectionResult } from '../types/detection';
@@ -41,6 +43,37 @@ export const doctorPortalService = {
   async getDetection(appointmentId: string): Promise<DetectionResult> {
     const { data } = await api.get<DetectionResult>(
       `/doctor/appointments/${appointmentId}/detection`,
+    );
+    return data;
+  },
+
+  /** GET /doctor/appointments/:id/history -> booking lain pasien ini ke dokter ini. */
+  async getHistory(appointmentId: string): Promise<DoctorAppointment[]> {
+    const { data } = await api.get<DoctorAppointment[]>(
+      `/doctor/appointments/${appointmentId}/history`,
+    );
+    return data;
+  },
+
+  /** GET /doctor/appointments/:id/note (404 bila belum ada). */
+  async getNote(appointmentId: string): Promise<ConsultationNote> {
+    const { data } = await api.get<ConsultationNote>(`/doctor/appointments/${appointmentId}/note`);
+    return data;
+  },
+
+  /** PUT /doctor/appointments/:id/note -> simpan (draf, atau perubahan catatan terkirim). */
+  async saveNote(appointmentId: string, fields: NoteFields): Promise<ConsultationNote> {
+    const { data } = await api.put<ConsultationNote>(
+      `/doctor/appointments/${appointmentId}/note`,
+      fields,
+    );
+    return data;
+  },
+
+  /** POST /doctor/appointments/:id/note/publish -> kirim catatan ke pasien. */
+  async publishNote(appointmentId: string): Promise<ConsultationNote> {
+    const { data } = await api.post<ConsultationNote>(
+      `/doctor/appointments/${appointmentId}/note/publish`,
     );
     return data;
   },

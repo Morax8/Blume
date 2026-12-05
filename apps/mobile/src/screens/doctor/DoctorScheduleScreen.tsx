@@ -1,12 +1,19 @@
 /**
  * Jadwal dokter: pilih hari (hari ini + 6), lihat booking pasien per jam,
- * masuk chat saat sesi berlangsung, dan buka scan yang dilampirkan pasien.
+ * masuk chat saat sesi berlangsung, buka scan, dan ketuk kartu untuk detail
+ * booking (catatan konsultasi + riwayat pasien).
  *
  * @format
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -25,7 +32,10 @@ import { formatWibTime, nextSevenDays } from '../../utils/wib';
 import type { DoctorScheduleStackParamList } from '../../types/navigation';
 import type { DoctorAppointment } from '../../types/user';
 
-type Props = NativeStackScreenProps<DoctorScheduleStackParamList, 'DoctorSchedule'>;
+type Props = NativeStackScreenProps<
+  DoctorScheduleStackParamList,
+  'DoctorSchedule'
+>;
 
 const TICK_MS = 30 * 1000;
 
@@ -78,35 +88,59 @@ export const DoctorScheduleScreen: React.FC<Props> = ({ navigation }) => {
 
       <View style={styles.list}>
         {loading ? <LoadingSpinner /> : null}
-        {!loading && error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {!loading && error ? (
+          <Text style={styles.errorText}>{error}</Text>
+        ) : null}
         {!loading && !error && items.length === 0 ? (
           <View style={styles.empty}>
-            <Ionicons name="calendar-outline" size={40} color={Colors.textSecondary} />
+            <Ionicons
+              name="calendar-outline"
+              size={40}
+              color={Colors.textSecondary}
+            />
             <Text style={styles.emptyText}>Belum ada jadwal di hari ini.</Text>
           </View>
         ) : null}
 
         {!loading
-          ? items.map((item) => {
+          ? items.map(item => {
               const phase = currentPhase(item, loadedAt.current, now);
               return (
                 <Card key={item.id} style={styles.card}>
-                  <View style={styles.cardHeader}>
-                    <Text style={styles.timeText}>
-                      {`${formatWibTime(item.startsAt)}-${formatWibTime(item.endsAt)} WIB`}
+                  <Pressable
+                    testID={`appt-${item.id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Detail booking ${item.patient.name}`}
+                    onPress={() =>
+                      navigation.navigate('DoctorAppointmentDetail', {
+                        appointmentId: item.id,
+                      })
+                    }
+                    style={styles.cardTap}
+                  >
+                    <View style={styles.cardHeader}>
+                      <Text style={styles.timeText}>
+                        {`${formatWibTime(item.startsAt)}-${formatWibTime(
+                          item.endsAt,
+                        )} WIB`}
+                      </Text>
+                      <PhaseChip phase={phase} />
+                    </View>
+                    <Text style={styles.patientName} numberOfLines={1}>
+                      {item.patient.name}
                     </Text>
-                    <PhaseChip phase={phase} />
-                  </View>
-                  <Text style={styles.patientName} numberOfLines={1}>
-                    {item.patient.name}
-                  </Text>
-                  {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
+                    {item.note ? (
+                      <Text style={styles.note}>{item.note}</Text>
+                    ) : null}
+                  </Pressable>
                   {item.detection ? (
                     <AttachedScan
                       testID={`scan-${item.id}`}
                       scan={item.detection}
                       onPress={() =>
-                        navigation.navigate('DoctorScanDetail', { appointmentId: item.id })
+                        navigation.navigate('DoctorScanDetail', {
+                          appointmentId: item.id,
+                        })
                       }
                     />
                   ) : null}
@@ -114,7 +148,11 @@ export const DoctorScheduleScreen: React.FC<Props> = ({ navigation }) => {
                     <Button title="Masuk Chat" onPress={() => openChat(item)} />
                   ) : null}
                   {phase === 'finished' ? (
-                    <Button title="Lihat Riwayat" variant="outline" onPress={() => openChat(item)} />
+                    <Button
+                      title="Lihat Riwayat"
+                      variant="outline"
+                      onPress={() => openChat(item)}
+                    />
                   ) : null}
                 </Card>
               );
@@ -131,6 +169,9 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: Spacing.md,
+    gap: Spacing.xs,
+  },
+  cardTap: {
     gap: Spacing.xs,
   },
   cardHeader: {

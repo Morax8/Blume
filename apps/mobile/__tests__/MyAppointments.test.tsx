@@ -163,3 +163,16 @@ describe('MyAppointmentsScreen', () => {
     }
   });
 });
+
+describe('MyAppointmentsScreen — catatan dokter', () => {
+  test('booking selesai dengan catatan menampilkan Lihat catatan', async () => {
+    list.mockResolvedValue([
+      appt('a1', 'finished', { hasNote: true, serverNow: '2030-01-01T03:00:00Z' }),
+      appt('a2', 'finished', { hasNote: false, serverNow: '2030-01-01T03:00:00Z' }),
+    ]);
+    const { renderer, navigate } = await renderScreen();
+    expect(screenText(renderer).split('Lihat catatan')).toHaveLength(2);
+    await press(renderer, 'Lihat catatan');
+    expect(navigate).toHaveBeenCalledWith('AppointmentDetail', { appointmentId: 'a1' });
+  });
+});

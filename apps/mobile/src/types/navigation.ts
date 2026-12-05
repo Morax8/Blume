@@ -60,6 +60,7 @@ export type ConsultationStackParamList = {
 export type ScheduleStackParamList = {
   MyAppointments: undefined;
   ChatRoom: { doctorId: string; doctorName?: string; appointmentId: string };
+  AppointmentDetail: { appointmentId: string };
 };
 
 export type ProfileStackParamList = {
@@ -80,6 +81,7 @@ export type DoctorTabParamList = {
 
 export type DoctorScheduleStackParamList = {
   DoctorSchedule: undefined;
+  DoctorAppointmentDetail: { appointmentId: string };
   DoctorScanDetail: { appointmentId: string };
   DoctorChatRoom: { appointmentId: string; patientName: string };
 };
@@ -93,6 +95,7 @@ export type DoctorProfileStackParamList = {
 
 export type DoctorChatStackParamList = {
   DoctorChatList: undefined;
+  DoctorAppointmentDetail: { appointmentId: string };
   DoctorChatRoom: { appointmentId: string; patientName: string };
   DoctorScanDetail: { appointmentId: string };
 };

@@ -20,6 +20,7 @@ import { HistoryDetailScreen } from '../screens/home/HistoryDetailScreen';
 import { CameraScanScreen } from '../screens/scan/CameraScanScreen';
 import { ScanResultScreen } from '../screens/scan/ScanResultScreen';
 import { BookingScreen } from '../screens/consultation/BookingScreen';
+import { AppointmentDetailScreen } from '../screens/consultation/AppointmentDetailScreen';
 import { MyAppointmentsScreen } from '../screens/consultation/MyAppointmentsScreen';
 import { DoctorListScreen } from '../screens/consultation/DoctorListScreen';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
@@ -90,6 +91,7 @@ function ScheduleStackNavigator(): React.JSX.Element {
     <ScheduleStack.Navigator screenOptions={{ headerShown: false }}>
       <ScheduleStack.Screen name="MyAppointments" component={MyAppointmentsScreen} />
       <ScheduleStack.Screen name="ChatRoom" component={ChatRoomScreen} />
+      <ScheduleStack.Screen name="AppointmentDetail" component={AppointmentDetailScreen} />
     </ScheduleStack.Navigator>
   );
 }

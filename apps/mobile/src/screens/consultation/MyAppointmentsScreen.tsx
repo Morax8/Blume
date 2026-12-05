@@ -7,7 +7,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  type CompositeScreenProps,
+} from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Button } from '../../components/common/Button';
@@ -21,7 +24,10 @@ import { pesanError } from '../../utils/apiError';
 import { currentPhase } from '../../utils/appointment';
 import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatWibDate, formatWibTime } from '../../utils/wib';
-import type { MainTabParamList, ScheduleStackParamList } from '../../types/navigation';
+import type {
+  MainTabParamList,
+  ScheduleStackParamList,
+} from '../../types/navigation';
 import type { Appointment } from '../../types/user';
 
 type Props = CompositeScreenProps<
@@ -65,21 +71,25 @@ export const MyAppointmentsScreen: React.FC<Props> = ({ navigation }) => {
   }, []);
 
   const confirmCancel = (item: Appointment): void => {
-    Alert.alert('Batalkan booking', `Batalkan konsultasi dengan ${item.doctor.name}?`, [
-      { text: 'Tidak', style: 'cancel' },
-      {
-        text: 'Batalkan',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await appointmentService.cancel(item.id);
-          } catch (err) {
-            Alert.alert('Batalkan booking', pesanError(err));
-          }
-          load();
+    Alert.alert(
+      'Batalkan booking',
+      `Batalkan konsultasi dengan ${item.doctor.name}?`,
+      [
+        { text: 'Tidak', style: 'cancel' },
+        {
+          text: 'Batalkan',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await appointmentService.cancel(item.id);
+            } catch (err) {
+              Alert.alert('Batalkan booking', pesanError(err));
+            }
+            load();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const openChat = (item: Appointment): void =>
@@ -96,16 +106,25 @@ export const MyAppointmentsScreen: React.FC<Props> = ({ navigation }) => {
 
       {!loading && !error && items.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="calendar-outline" size={40} color={Colors.textSecondary} />
+          <Ionicons
+            name="calendar-outline"
+            size={40}
+            color={Colors.textSecondary}
+          />
           <Text style={styles.emptyText}>
             Belum ada jadwal. Booking dokter dari daftar dokter.
           </Text>
-          <Button title="Lihat Dokter" onPress={() => navigation.navigate('ConsultationTab', { screen: 'DoctorList' })} />
+          <Button
+            title="Lihat Dokter"
+            onPress={() =>
+              navigation.navigate('ConsultationTab', { screen: 'DoctorList' })
+            }
+          />
         </View>
       ) : null}
 
       {!loading
-        ? items.map((item) => {
+        ? items.map(item => {
             const phase = currentPhase(item, loadedAt.current, now);
             return (
               <Card key={item.id} style={styles.card}>
@@ -115,21 +134,46 @@ export const MyAppointmentsScreen: React.FC<Props> = ({ navigation }) => {
                   </Text>
                   <PhaseChip phase={phase} />
                 </View>
-                <Text style={styles.dateText}>{formatWibDate(item.startsAt)}</Text>
-                <Text style={styles.timeText}>
-                  {`${formatWibTime(item.startsAt)}-${formatWibTime(item.endsAt)} WIB`}
+                <Text style={styles.dateText}>
+                  {formatWibDate(item.startsAt)}
                 </Text>
-                {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
+                <Text style={styles.timeText}>
+                  {`${formatWibTime(item.startsAt)}-${formatWibTime(
+                    item.endsAt,
+                  )} WIB`}
+                </Text>
+                {item.note ? (
+                  <Text style={styles.note}>{item.note}</Text>
+                ) : null}
                 {item.detection ? <AttachedScan scan={item.detection} /> : null}
 
                 {phase === 'active' ? (
                   <Button title="Masuk Chat" onPress={() => openChat(item)} />
                 ) : null}
                 {phase === 'finished' ? (
-                  <Button title="Lihat Riwayat" variant="outline" onPress={() => openChat(item)} />
+                  <Button
+                    title="Lihat Riwayat"
+                    variant="outline"
+                    onPress={() => openChat(item)}
+                  />
+                ) : null}
+                {phase === 'finished' && item.hasNote ? (
+                  <Button
+                    title="Lihat catatan"
+                    variant="outline"
+                    onPress={() =>
+                      navigation.navigate('AppointmentDetail', {
+                        appointmentId: item.id,
+                      })
+                    }
+                  />
                 ) : null}
                 {phase === 'upcoming' ? (
-                  <Button title="Batalkan" variant="outline" onPress={() => confirmCancel(item)} />
+                  <Button
+                    title="Batalkan"
+                    variant="outline"
+                    onPress={() => confirmCancel(item)}
+                  />
                 ) : null}
               </Card>
             );

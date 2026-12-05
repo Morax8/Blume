@@ -115,3 +115,14 @@ describe('DoctorScheduleScreen', () => {
     expect(screenText(renderer)).toContain('Belum ada jadwal');
   });
 });
+
+test('menekan kartu booking membuka detail booking', async () => {
+  const { renderer, navigate } = await renderScreen();
+  const card = renderer.root.find(
+    (n) => n.props.testID === 'appt-a2' && typeof n.props.onPress === 'function',
+  );
+  await ReactTestRenderer.act(async () => {
+    card.props.onPress();
+  });
+  expect(navigate).toHaveBeenCalledWith('DoctorAppointmentDetail', { appointmentId: 'a2' });
+});

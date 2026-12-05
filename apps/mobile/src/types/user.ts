@@ -115,6 +115,8 @@ export interface Appointment {
   serverNow: string;
   /** Scan yang dilampirkan pasien (opsional). */
   detection?: DetectionBrief | null;
+  /** True bila dokter sudah mengirim catatan konsultasi. */
+  hasNote?: boolean;
 }
 
 /** Ringkasan scan yang dilampirkan ke booking. */
@@ -145,6 +147,7 @@ export interface DoctorAppointment {
   patient: PatientBrief;
   roomId?: string | null;
   detection?: DetectionBrief | null;
+  noteStatus?: NoteStatus;
 }
 
 /** Room chat dari sisi dokter, dengan booking acuan. */
@@ -162,4 +165,24 @@ export interface PracticeSchedule {
   weekly: { weekday: number; start: string; end: string }[];
   closures: string[];
   isDefault?: boolean;
+}
+
+export type NoteStatus = 'none' | 'draft' | 'published';
+
+/** Isi catatan konsultasi (SOAP + saran pengobatan). */
+export interface NoteFields {
+  subjective?: string | null;
+  objective?: string | null;
+  assessment?: string | null;
+  plan?: string | null;
+  advice?: string | null;
+}
+
+/** Catatan konsultasi dokter untuk satu booking. */
+export interface ConsultationNote extends NoteFields {
+  status: 'draft' | 'published';
+  publishedAt?: string | null;
+  updatedAt: string;
+  /** Batas edit (ISO UTC): 7 hari setelah sesi selesai. */
+  editableUntil: string;
 }

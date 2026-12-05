@@ -10,6 +10,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
+import { DoctorAppointmentDetailScreen } from '../screens/doctor/DoctorAppointmentDetailScreen';
 import { DoctorChangePasswordScreen } from '../screens/doctor/DoctorChangePasswordScreen';
 import { DoctorChatListScreen } from '../screens/doctor/DoctorChatListScreen';
 import { DoctorEditProfileScreen } from '../screens/doctor/DoctorEditProfileScreen';
@@ -26,11 +27,15 @@ import type {
 } from '../types/navigation';
 
 const Tab = createBottomTabNavigator<DoctorTabParamList>();
-const ScheduleStack = createNativeStackNavigator<DoctorScheduleStackParamList>();
+const ScheduleStack =
+  createNativeStackNavigator<DoctorScheduleStackParamList>();
 const ChatStack = createNativeStackNavigator<DoctorChatStackParamList>();
 const ProfileStack = createNativeStackNavigator<DoctorProfileStackParamList>();
 
-const TAB_ICONS: Record<keyof DoctorTabParamList, React.ComponentProps<typeof Ionicons>['name']> = {
+const TAB_ICONS: Record<
+  keyof DoctorTabParamList,
+  React.ComponentProps<typeof Ionicons>['name']
+> = {
   DoctorScheduleTab: 'calendar-outline',
   DoctorChatTab: 'chatbubbles-outline',
   DoctorProfileTab: 'person-outline',
@@ -39,8 +44,18 @@ const TAB_ICONS: Record<keyof DoctorTabParamList, React.ComponentProps<typeof Io
 function ScheduleStackNavigator(): React.JSX.Element {
   return (
     <ScheduleStack.Navigator screenOptions={{ headerShown: false }}>
-      <ScheduleStack.Screen name="DoctorSchedule" component={DoctorScheduleScreen} />
-      <ScheduleStack.Screen name="DoctorScanDetail" component={DoctorScanDetailScreen} />
+      <ScheduleStack.Screen
+        name="DoctorSchedule"
+        component={DoctorScheduleScreen}
+      />
+      <ScheduleStack.Screen
+        name="DoctorAppointmentDetail"
+        component={DoctorAppointmentDetailScreen}
+      />
+      <ScheduleStack.Screen
+        name="DoctorScanDetail"
+        component={DoctorScanDetailScreen}
+      />
       <ScheduleStack.Screen name="DoctorChatRoom" component={ChatRoomScreen} />
     </ScheduleStack.Navigator>
   );
@@ -49,9 +64,19 @@ function ScheduleStackNavigator(): React.JSX.Element {
 function ChatStackNavigator(): React.JSX.Element {
   return (
     <ChatStack.Navigator screenOptions={{ headerShown: false }}>
-      <ChatStack.Screen name="DoctorChatList" component={DoctorChatListScreen} />
+      <ChatStack.Screen
+        name="DoctorChatList"
+        component={DoctorChatListScreen}
+      />
       <ChatStack.Screen name="DoctorChatRoom" component={ChatRoomScreen} />
-      <ChatStack.Screen name="DoctorScanDetail" component={DoctorScanDetailScreen} />
+      <ChatStack.Screen
+        name="DoctorScanDetail"
+        component={DoctorScanDetailScreen}
+      />
+      <ChatStack.Screen
+        name="DoctorAppointmentDetail"
+        component={DoctorAppointmentDetailScreen as React.ComponentType<object>}
+      />
     </ChatStack.Navigator>
   );
 }
@@ -59,10 +84,22 @@ function ChatStackNavigator(): React.JSX.Element {
 function ProfileStackNavigator(): React.JSX.Element {
   return (
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
-      <ProfileStack.Screen name="DoctorProfile" component={DoctorProfileScreen} />
-      <ProfileStack.Screen name="DoctorEditProfile" component={DoctorEditProfileScreen} />
-      <ProfileStack.Screen name="DoctorPracticeSchedule" component={DoctorPracticeScheduleScreen} />
-      <ProfileStack.Screen name="DoctorChangePassword" component={DoctorChangePasswordScreen} />
+      <ProfileStack.Screen
+        name="DoctorProfile"
+        component={DoctorProfileScreen}
+      />
+      <ProfileStack.Screen
+        name="DoctorEditProfile"
+        component={DoctorEditProfileScreen}
+      />
+      <ProfileStack.Screen
+        name="DoctorPracticeSchedule"
+        component={DoctorPracticeScheduleScreen}
+      />
+      <ProfileStack.Screen
+        name="DoctorChangePassword"
+        component={DoctorChangePasswordScreen}
+      />
     </ProfileStack.Navigator>
   );
 }
@@ -84,9 +121,22 @@ export const DoctorTabNavigator: React.FC = () => (
       tabBarIcon: ({ color, size }) => (
         <Ionicons name={TAB_ICONS[route.name]} size={size} color={color} />
       ),
-    })}>
-    <Tab.Screen name="DoctorScheduleTab" component={ScheduleStackNavigator} options={{ title: 'Jadwal' }} />
-    <Tab.Screen name="DoctorChatTab" component={ChatStackNavigator} options={{ title: 'Chat' }} />
-    <Tab.Screen name="DoctorProfileTab" component={ProfileStackNavigator} options={{ title: 'Profil' }} />
+    })}
+  >
+    <Tab.Screen
+      name="DoctorScheduleTab"
+      component={ScheduleStackNavigator}
+      options={{ title: 'Jadwal' }}
+    />
+    <Tab.Screen
+      name="DoctorChatTab"
+      component={ChatStackNavigator}
+      options={{ title: 'Chat' }}
+    />
+    <Tab.Screen
+      name="DoctorProfileTab"
+      component={ProfileStackNavigator}
+      options={{ title: 'Profil' }}
+    />
   </Tab.Navigator>
 );
