@@ -262,3 +262,41 @@ test('keyboard avoiding membungkus seluruh layar (pita ikut), tanpa offset manua
   expect(kav.findAllByType(BandScreen)).toHaveLength(1);
   expect(kav.props.keyboardVerticalOffset ?? 0).toBe(0);
 });
+
+describe('ChatRoomScreen — chip scan ikut booking acuan', () => {
+  test('booking dibuka tanpa scan, booking acuan punya scan: chip membuka scan acuan', async () => {
+    const getDoctorAppt = doctorPortalService.getAppointment as jest.Mock;
+    const openRoom = doctorPortalService.openRoom as jest.Mock;
+    useAuthStore.setState({
+      user: { id: 'du1', name: 'dr. Anindya', email: 'anindya@blume.id', role: 'doctor', doctorId: 'dr1' },
+    } as never);
+    const base = {
+      startsAt: '2030-01-01T02:00:00Z',
+      endsAt: '2030-01-01T02:30:00Z',
+      phase: 'finished',
+      status: 'booked',
+      serverNow: '2030-01-01T03:00:00Z',
+      patient: { id: 'p1', name: 'Budi' },
+    };
+    getDoctorAppt.mockImplementation(async (id: string) =>
+      id === 'a2'
+        ? { ...base, id: 'a2', detection: { id: 'd2', diseaseName: 'Eksim', confidence: 0.5, imageUrl: 'http://x/b.jpg' } }
+        : { ...base, id: 'a1', detection: null },
+    );
+    openRoom.mockResolvedValue({ id: 'room1', userId: 'p1', doctorId: 'dr1', createdAt: '', referenceAppointmentId: 'a2' });
+    const navigate = jest.fn();
+    const props = {
+      navigation: { goBack: jest.fn(), navigate },
+      route: { params: { appointmentId: 'a1', patientName: 'Budi' } },
+    } as unknown as React.ComponentProps<typeof ChatRoomScreen>;
+    const renderer = await render(<ChatRoomScreen {...props} />);
+    expect(getDoctorAppt).toHaveBeenCalledWith('a2');
+    const chip = renderer.root.find(
+      (n) => n.props.testID === 'chat-scan' && typeof n.props.onPress === 'function',
+    );
+    await ReactTestRenderer.act(async () => {
+      chip.props.onPress();
+    });
+    expect(navigate).toHaveBeenCalledWith('DoctorScanDetail', { appointmentId: 'a2' });
+  });
+});

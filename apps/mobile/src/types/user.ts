@@ -36,6 +36,8 @@ export interface Doctor {
   isOnline?: boolean;
   /** Biaya konsultasi (opsional, format bebas sesuai backend). */
   price?: number;
+  /** Bio singkat dari dokter (maks 300 karakter). */
+  bio?: string | null;
 }
 
 /** Payload login. */
@@ -71,6 +73,8 @@ export interface ChatRoom {
   doctorId: string;
   /** ISO timestamp. */
   createdAt: string;
+  /** Portal dokter: booking acuan room (aktif -> akan datang -> terakhir selesai). */
+  referenceAppointmentId?: string | null;
 }
 
 /** Satu pesan dalam room chat konsultasi. */

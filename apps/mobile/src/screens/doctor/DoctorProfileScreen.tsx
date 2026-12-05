@@ -1,10 +1,11 @@
 /**
- * Profil dokter: data dari profil dokter (read-only), saklar online, keluar.
+ * Profil dokter: identitas, saklar online, menu edit profil dan ganti password, keluar.
  *
  * @format
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Alert, Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Card } from '../../components/common/Card';
@@ -15,17 +16,25 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
 import { APP_VERSION, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import type { Doctor } from '../../types/user';
+import type { DoctorProfileStackParamList } from '../../types/navigation';
 
-export const DoctorProfileScreen: React.FC = () => {
+type Props = NativeStackScreenProps<DoctorProfileStackParamList, 'DoctorProfile'>;
+
+const MENU: { label: string; icon: React.ComponentProps<typeof Ionicons>['name']; route: 'DoctorEditProfile' | 'DoctorChangePassword' }[] = [
+  { label: 'Edit profil', icon: 'create-outline', route: 'DoctorEditProfile' },
+  { label: 'Ganti password', icon: 'key-outline', route: 'DoctorChangePassword' },
+];
+
+export const DoctorProfileScreen: React.FC<Props> = ({ navigation }) => {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [online, setOnline] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!user?.doctorId) {
-      return;
+      return () => undefined;
     }
     let cancelled = false;
     doctorService
@@ -41,6 +50,16 @@ export const DoctorProfileScreen: React.FC = () => {
       cancelled = true;
     };
   }, [user?.doctorId]);
+
+  useEffect(() => load(), [load]);
+
+  // Muat ulang setelah kembali dari Edit profil.
+  useEffect(() => {
+    const unsubscribe = navigation.addListener?.('focus', () => {
+      load();
+    });
+    return unsubscribe;
+  }, [navigation, load]);
 
   const toggleOnline = async (value: boolean): Promise<void> => {
     const previous = online;
@@ -81,6 +100,7 @@ export const DoctorProfileScreen: React.FC = () => {
           <Text style={styles.meta}>{doctor.specialization}</Text>
         ) : null}
         {doctor?.hospital ? <Text style={styles.meta}>{doctor.hospital}</Text> : null}
+        {doctor?.bio ? <Text style={styles.bio}>{doctor.bio}</Text> : null}
         <Text style={styles.email}>{user?.email ?? '-'}</Text>
       </Card>
 
@@ -98,6 +118,19 @@ export const DoctorProfileScreen: React.FC = () => {
           thumbColor={Colors.white}
         />
       </Card>
+
+      {MENU.map((item) => (
+        <Pressable
+          key={item.route}
+          accessibilityRole="button"
+          onPress={() => navigation.navigate(item.route)}>
+          <Card style={[styles.row, styles.menuRow]}>
+            <Ionicons name={item.icon} size={20} color={Colors.link} />
+            <Text style={[styles.rowLabel, styles.rowText]}>{item.label}</Text>
+            <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+          </Card>
+        </Pressable>
+      ))}
 
       <Pressable style={styles.logoutButton} onPress={handleLogout}>
         <Ionicons name="log-out-outline" size={18} color={Colors.error} />
@@ -138,6 +171,13 @@ const styles = StyleSheet.create({
     color: Colors.textBody,
     textAlign: 'center',
   },
+  bio: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular,
+    color: Colors.textBody,
+    textAlign: 'center',
+    marginTop: Spacing.xs,
+  },
   email: {
     fontSize: FontSize.xs,
     fontFamily: FontFamily.regular,
@@ -150,6 +190,10 @@ const styles = StyleSheet.create({
   },
   rowText: {
     flex: 1,
+  },
+  menuRow: {
+    gap: Spacing.md,
+    marginTop: Spacing.md,
   },
   rowLabel: {
     fontSize: FontSize.md,

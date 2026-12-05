@@ -189,3 +189,10 @@ describe('BookingScreen', () => {
     expect(isDisabled(renderer, 'Konfirmasi Booking')).toBe(true);
   });
 });
+
+test('bio dokter tampil di bawah nama bila ada', async () => {
+  getDoctorById.mockResolvedValue({ id: 'dr1', name: 'dr. Sarah', specialization: 'Kulit', bio: 'Fokus jerawat' });
+  getSlots.mockResolvedValue(SLOTS);
+  const { renderer } = await renderBooking();
+  expect(screenText(renderer)).toContain('Fokus jerawat');
+});

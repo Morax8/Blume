@@ -5,8 +5,16 @@
  */
 
 import api from './api';
+import { buildImageFormData } from '../utils/imageFormData';
 import type { ChatRoom, Doctor, DoctorAppointment, DoctorRoom } from '../types/user';
 import type { DetectionResult } from '../types/detection';
+
+export type DoctorMePayload = Partial<{
+  isOnline: boolean;
+  price: number;
+  hospital: string;
+  bio: string;
+}>;
 
 export const doctorPortalService = {
   /** GET /doctor/appointments[?date=YYYY-MM-DD WIB] */
@@ -43,9 +51,22 @@ export const doctorPortalService = {
     return data;
   },
 
+  /** PATCH /doctor/me: hanya field yang dikirim yang diubah. */
+  async updateMe(payload: DoctorMePayload): Promise<Doctor> {
+    const { data } = await api.patch<Doctor>('/doctor/me', payload);
+    return data;
+  },
+
   /** PATCH /doctor/me {isOnline} */
-  async setOnline(isOnline: boolean): Promise<Doctor> {
-    const { data } = await api.patch<Doctor>('/doctor/me', { isOnline });
+  setOnline(isOnline: boolean): Promise<Doctor> {
+    return doctorPortalService.updateMe({ isOnline });
+  },
+
+  /** POST /doctor/me/avatar (multipart `image`) -> profil dokter dengan foto baru. */
+  async uploadAvatar(imageUri: string): Promise<Doctor> {
+    const { data } = await api.post<Doctor>('/doctor/me/avatar', buildImageFormData(imageUri), {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return data;
   },
 };

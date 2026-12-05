@@ -60,3 +60,15 @@ test('isDoctor hanya true untuk role doctor', () => {
   expect(isDoctor({ id: '1', name: 'a', email: 'a' })).toBe(false);
   expect(isDoctor(null)).toBe(false);
 });
+
+test('updateMe PATCH /doctor/me hanya field yang dikirim', async () => {
+  await doctorPortalService.updateMe({ bio: 'x' });
+  expect(patch).toHaveBeenCalledWith('/doctor/me', { bio: 'x' });
+});
+
+test('uploadAvatar POST multipart ke /doctor/me/avatar', async () => {
+  await doctorPortalService.uploadAvatar('file:///a.jpg');
+  expect(post).toHaveBeenCalledWith('/doctor/me/avatar', expect.anything(), {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+});

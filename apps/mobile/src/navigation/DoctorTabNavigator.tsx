@@ -10,13 +10,16 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
+import { DoctorChangePasswordScreen } from '../screens/doctor/DoctorChangePasswordScreen';
 import { DoctorChatListScreen } from '../screens/doctor/DoctorChatListScreen';
+import { DoctorEditProfileScreen } from '../screens/doctor/DoctorEditProfileScreen';
 import { DoctorProfileScreen } from '../screens/doctor/DoctorProfileScreen';
 import { DoctorScanDetailScreen } from '../screens/doctor/DoctorScanDetailScreen';
 import { DoctorScheduleScreen } from '../screens/doctor/DoctorScheduleScreen';
 import { Colors, FontSize, Spacing } from '../utils/constants';
 import type {
   DoctorChatStackParamList,
+  DoctorProfileStackParamList,
   DoctorScheduleStackParamList,
   DoctorTabParamList,
 } from '../types/navigation';
@@ -24,6 +27,7 @@ import type {
 const Tab = createBottomTabNavigator<DoctorTabParamList>();
 const ScheduleStack = createNativeStackNavigator<DoctorScheduleStackParamList>();
 const ChatStack = createNativeStackNavigator<DoctorChatStackParamList>();
+const ProfileStack = createNativeStackNavigator<DoctorProfileStackParamList>();
 
 const TAB_ICONS: Record<keyof DoctorTabParamList, React.ComponentProps<typeof Ionicons>['name']> = {
   DoctorScheduleTab: 'calendar-outline',
@@ -51,6 +55,16 @@ function ChatStackNavigator(): React.JSX.Element {
   );
 }
 
+function ProfileStackNavigator(): React.JSX.Element {
+  return (
+    <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
+      <ProfileStack.Screen name="DoctorProfile" component={DoctorProfileScreen} />
+      <ProfileStack.Screen name="DoctorEditProfile" component={DoctorEditProfileScreen} />
+      <ProfileStack.Screen name="DoctorChangePassword" component={DoctorChangePasswordScreen} />
+    </ProfileStack.Navigator>
+  );
+}
+
 export const DoctorTabNavigator: React.FC = () => (
   <Tab.Navigator
     screenOptions={({ route }) => ({
@@ -71,6 +85,6 @@ export const DoctorTabNavigator: React.FC = () => (
     })}>
     <Tab.Screen name="DoctorScheduleTab" component={ScheduleStackNavigator} options={{ title: 'Jadwal' }} />
     <Tab.Screen name="DoctorChatTab" component={ChatStackNavigator} options={{ title: 'Chat' }} />
-    <Tab.Screen name="DoctorProfileTab" component={DoctorProfileScreen} options={{ title: 'Profil' }} />
+    <Tab.Screen name="DoctorProfileTab" component={ProfileStackNavigator} options={{ title: 'Profil' }} />
   </Tab.Navigator>
 );

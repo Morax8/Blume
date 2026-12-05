@@ -75,13 +75,19 @@ export type ProfileStackParamList = {
 export type DoctorTabParamList = {
   DoctorScheduleTab: NavigatorScreenParams<DoctorScheduleStackParamList> | undefined;
   DoctorChatTab: NavigatorScreenParams<DoctorChatStackParamList> | undefined;
-  DoctorProfileTab: undefined;
+  DoctorProfileTab: NavigatorScreenParams<DoctorProfileStackParamList> | undefined;
 };
 
 export type DoctorScheduleStackParamList = {
   DoctorSchedule: undefined;
   DoctorScanDetail: { appointmentId: string };
   DoctorChatRoom: { appointmentId: string; patientName: string };
+};
+
+export type DoctorProfileStackParamList = {
+  DoctorProfile: undefined;
+  DoctorEditProfile: undefined;
+  DoctorChangePassword: undefined;
 };
 
 export type DoctorChatStackParamList = {

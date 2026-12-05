@@ -87,6 +87,8 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
   const [sendError, setSendError] = useState<string | null>(null);
   const [connectionLost, setConnectionLost] = useState(false);
   const [appointment, setAppointment] = useState<SessionInfo | null>(null);
+  // Mode dokter: booking acuan room (sumber chip "Lihat scan"), bisa beda dari yang dibuka.
+  const [scanSource, setScanSource] = useState<{ id: string; hasScan: boolean } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const loadedAt = useRef(Date.now());
   const listRef = useRef<FlatList<ChatMessage>>(null);
@@ -119,7 +121,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
       setLoading(true);
       setError(null);
       try {
-        await loadAppointment();
+        const first = await loadAppointment();
         if (cancelled) {
           return;
         }
@@ -133,6 +135,17 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
         }
         activeRoomId = room.id;
         setRoomId(room.id);
+        if (doctorMode) {
+          const refId = room.referenceAppointmentId ?? appointmentId;
+          const ref =
+            refId === appointmentId
+              ? first
+              : await doctorPortalService.getAppointment(refId).catch(() => null);
+          if (cancelled) {
+            return;
+          }
+          setScanSource(ref ? { id: refId, hasScan: ref.detection != null } : null);
+        }
 
         const history = await chatService.getMessages(room.id);
         if (cancelled) {
@@ -322,7 +335,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
     );
   };
 
-  const hasScanChip = doctorMode && appointment?.detection != null;
+  const hasScanChip = doctorMode && scanSource?.hasScan === true;
 
   return (
     // KeyboardAvoidingView membungkus seluruh layar (frame sejajar jendela),
@@ -338,7 +351,9 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
           hasScanChip ? (
             <Pressable
               testID="chat-scan"
-              onPress={() => navigation.navigate('DoctorScanDetail', { appointmentId })}
+              onPress={() =>
+                navigation.navigate('DoctorScanDetail', { appointmentId: scanSource?.id ?? appointmentId })
+              }
               style={styles.scanChip}>
               <Ionicons name="image-outline" size={14} color={Colors.link} />
               <Text style={styles.scanChipText}>Lihat scan</Text>

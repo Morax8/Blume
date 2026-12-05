@@ -1,5 +1,5 @@
 /**
- * Privasi & Keamanan: ganti password, hapus riwayat scan, hapus akun.
+ * Privasi & Keamanan: ganti password (ChangePasswordForm), hapus riwayat scan, hapus akun.
  *
  * @format
  */
@@ -11,26 +11,18 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { SubScreen } from '../../components/common/SubScreen';
+import { ChangePasswordForm } from '../../components/profile/ChangePasswordForm';
 import { authService } from '../../services/authService';
 import { detectionService } from '../../services/detectionService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
 import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
-import { validateChangePassword } from '../../utils/validators';
 import type { ProfileStackParamList } from '../../types/navigation';
 
 export const PrivacySecurityScreen: React.FC<
   NativeStackScreenProps<ProfileStackParamList, 'PrivacySecurity'>
 > = ({ navigation }) => {
   const logout = useAuthStore((state) => state.logout);
-
-  // Ganti password
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [pwError, setPwError] = useState<string | null>(null);
-  const [pwDone, setPwDone] = useState(false);
-  const [pwBusy, setPwBusy] = useState(false);
 
   // Hapus riwayat
   const [historyBusy, setHistoryBusy] = useState(false);
@@ -42,28 +34,6 @@ export const PrivacySecurityScreen: React.FC<
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-
-  const handleChangePassword = async (): Promise<void> => {
-    setPwDone(false);
-    const message = validateChangePassword(current, next, confirm);
-    if (message) {
-      setPwError(message);
-      return;
-    }
-    setPwError(null);
-    setPwBusy(true);
-    try {
-      await authService.changePassword(current, next);
-      setCurrent('');
-      setNext('');
-      setConfirm('');
-      setPwDone(true);
-    } catch (err) {
-      setPwError(pesanError(err));
-    } finally {
-      setPwBusy(false);
-    }
-  };
 
   const runDeleteHistory = async (): Promise<void> => {
     setHistoryBusy(true);
@@ -121,30 +91,7 @@ export const PrivacySecurityScreen: React.FC<
     <SubScreen title="Privasi & Keamanan" onBack={() => navigation.goBack()}>
       <Card style={styles.card}>
         <Text style={styles.title}>Ganti password</Text>
-        <Input
-          testID="pw-current"
-          label="Password lama"
-          value={current}
-          onChangeText={setCurrent}
-          secureTextEntry
-        />
-        <Input
-          testID="pw-new"
-          label="Password baru"
-          value={next}
-          onChangeText={setNext}
-          secureTextEntry
-        />
-        <Input
-          testID="pw-confirm"
-          label="Ulangi password baru"
-          value={confirm}
-          onChangeText={setConfirm}
-          secureTextEntry
-        />
-        {pwError ? <Text style={styles.error}>{pwError}</Text> : null}
-        {pwDone ? <Text style={styles.success}>Password berhasil diganti</Text> : null}
-        <Button title="Ganti password" onPress={handleChangePassword} loading={pwBusy} />
+        <ChangePasswordForm />
       </Card>
 
       <Card style={styles.card}>

@@ -46,6 +46,7 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
   const [selected, setSelected] = useState<Slot | null>(null);
   const [note, setNote] = useState('');
   const [price, setPrice] = useState<number | null>(null);
+  const [bio, setBio] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [scans, setScans] = useState<DetectionHistoryItem[]>([]);
@@ -69,15 +70,19 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
     };
   }, []);
 
-  // Harga hanya pelengkap: gagal dimuat -> tidak ditampilkan.
+  // Harga dan bio hanya pelengkap: gagal dimuat -> tidak ditampilkan.
   useEffect(() => {
     let cancelled = false;
     doctorService
       .getDoctorById(doctorId)
       .then((doctor) => {
-        if (!cancelled && typeof doctor.price === 'number') {
+        if (cancelled) {
+          return;
+        }
+        if (typeof doctor.price === 'number') {
           setPrice(doctor.price);
         }
+        setBio(doctor.bio ?? null);
       })
       .catch(() => undefined);
     return () => {
@@ -152,6 +157,7 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
   return (
     <SubScreen title="Booking Konsultasi" onBack={() => navigation.goBack()}>
       <Text style={styles.doctorName}>{doctorName}</Text>
+      {bio ? <Text style={styles.doctorBio}>{bio}</Text> : null}
 
       <Text style={styles.sectionTitle}>Pilih tanggal</Text>
       <DayChips days={days} selectedKey={dayKey} onSelect={pickDay} />
@@ -236,6 +242,13 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.bold,
     color: Colors.text,
     marginBottom: Spacing.md,
+  },
+  doctorBio: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular,
+    color: Colors.textBody,
+    lineHeight: 20,
+    marginTop: Spacing.xs,
   },
   sectionTitle: {
     fontSize: FontSize.sm,
