@@ -78,6 +78,7 @@ export const Colors = {
   primaryPressed: Palette.sage900,
   primaryDisabled: Palette.sage200,
   textOnPrimary: Palette.white,
+  textOnPrimaryMuted: Palette.sage200,
   secondary: Palette.sage100,
   secondaryPressed: Palette.sage200,
   textOnSecondary: Palette.sage700,
@@ -101,7 +102,7 @@ export const Colors = {
   // Garis
   border: Palette.line,
   divider: Palette.line,
-  inputBorder: Palette.sage200,
+  inputBorder: Palette.inkMuted,
 
   // Status
   warningBg: Palette.peach,

@@ -32,7 +32,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       <Text style={[styles.text, isMine ? styles.textMine : styles.textTheirs]}>
         {message.content}
       </Text>
-      <Text style={styles.time}>{formatTime(message.createdAt)}</Text>
+      <Text style={[styles.time, isMine && styles.timeMine]}>{formatTime(message.createdAt)}</Text>
     </View>
   </View>
 );
@@ -83,5 +83,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
     alignSelf: 'flex-end',
     color: Colors.textSecondary,
+  },
+  timeMine: {
+    color: Colors.textOnPrimaryMuted,
   },
 });

@@ -25,7 +25,7 @@ export const HomeHeroCard: React.FC<HomeHeroCardProps> = ({ onScan }) => (
       Ambil atau unggah foto untuk analisis awal beserta tingkat keyakinannya.
     </Text>
 
-    <Button title="Scan Sekarang" onPress={onScan} style={styles.button} />
+    <Button title="Scan Sekarang" variant="secondary" onPress={onScan} style={styles.button} />
 
     <View style={styles.noteRow}>
       <Ionicons name="information-circle-outline" size={16} color={Colors.textOnHeroMuted} />

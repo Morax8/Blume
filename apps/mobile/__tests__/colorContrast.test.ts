@@ -42,6 +42,8 @@ const PAIRS: [string, Role, Role][] = [
   ['teks di redup', 'text', 'surfaceMuted'],
   ['sekunder di redup', 'textSecondary', 'surfaceMuted'],
   ['tombol utama', 'textOnPrimary', 'primary'],
+  ['jam di gelembung sendiri', 'textOnPrimaryMuted', 'primary'],
+  ['tombol nonaktif', 'textSecondary', 'primaryDisabled'],
   ['tombol kedua', 'textOnSecondary', 'secondary'],
   ['terpilih', 'textOnSelected', 'selected'],
   ['aksen lembut', 'textOnAccentSoft', 'accentSoft'],
@@ -59,6 +61,17 @@ const PAIRS: [string, Role, Role][] = [
 
 test.each(PAIRS)('%s ≥ 4.5:1', (_, fg, bg) => {
   expect(contrast(Colors[fg], Colors[bg])).toBeGreaterThanOrEqual(4.5);
+});
+
+// Elemen non-teks (garis input, bentuk tombol) minimal 3:1 (WCAG 1.4.11).
+const NON_TEXT: [string, Role, Role][] = [
+  ['garis input di kartu', 'inputBorder', 'card'],
+  ['garis input di canvas', 'inputBorder', 'canvas'],
+  ['tombol di kartu hero', 'secondary', 'hero'],
+];
+
+test.each(NON_TEXT)('%s ≥ 3:1', (_, fg, bg) => {
+  expect(contrast(Colors[fg], Colors[bg])).toBeGreaterThanOrEqual(3);
 });
 
 test('hanya textOnBand yang boleh di atas pita', () => {
