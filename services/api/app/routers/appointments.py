@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import booking, notes, schemas
+from .. import booking, notes, notify, schemas
 from ..database import get_db
 from ..deps import get_current_patient, public_base_url
 from ..models import Appointment, Detection, Doctor, User
@@ -108,6 +108,15 @@ def create_appointment(
         db.rollback()
         raise HTTPException(status_code=409, detail="Slot sudah dipesan")
     db.refresh(appt)
+    notify.notify(
+        db,
+        appt.doctor.user_id,
+        "booking_new",
+        "Booking baru",
+        f"{current_user.name} · {notify.booking_label(appt)}",
+        "appointment",
+        appt.id,
+    )
     return to_appointment_out(appt, now, public_base_url(request))
 
 
@@ -156,6 +165,15 @@ def cancel_appointment(
         raise HTTPException(status_code=400, detail="Sesi sudah dimulai atau selesai")
     appt.status = "cancelled"
     db.commit()
+    notify.notify(
+        db,
+        appt.doctor.user_id,
+        "booking_cancelled",
+        "Booking dibatalkan",
+        f"{current_user.name} membatalkan {notify.booking_label(appt)}",
+        "appointment",
+        appt.id,
+    )
     return {"success": True}
 
 

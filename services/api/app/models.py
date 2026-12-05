@@ -214,3 +214,38 @@ class ConsultationNote(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Notification(Base):
+    """Notifikasi di dalam app untuk satu akun (pasien atau dokter)."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (
+        # Pengingat sesi: satu per orang per booking (aman dari request bersamaan).
+        Index(
+            "uq_notifications_session_soon",
+            "user_id",
+            "target_id",
+            unique=True,
+            sqlite_where=text("kind = 'session_soon'"),
+        ),
+        # Pesan: paling banyak satu notifikasi belum dibaca per room.
+        Index(
+            "uq_notifications_unread_message",
+            "user_id",
+            "target_id",
+            unique=True,
+            sqlite_where=text("kind = 'message' AND read_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    title: Mapped[str] = mapped_column(String(160))
+    body: Mapped[str] = mapped_column(String(300))
+    target_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    target_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

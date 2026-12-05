@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import booking, notes, schemas
+from .. import booking, notes, notify, schemas
 from ..database import get_db
 from ..deps import get_current_doctor, public_base_url
 from ..models import Appointment, ChatRoom, ConsultationNote, Doctor, DoctorClosure, DoctorSchedule, Message, User
@@ -225,8 +225,20 @@ def publish(
     current: CurrentDoctor = Depends(get_current_doctor),
 ):
     """Kirim catatan ke pasien (idempoten: kiriman ulang tidak mengubah apa pun)."""
-    appt = _own_appointment(db, appointment_id, current[1])
-    note, _first = publish_note(db, appt, booking.now_utc())
+    _, doctor = current
+    appt = _own_appointment(db, appointment_id, doctor)
+    note, first = publish_note(db, appt, booking.now_utc())
+    if first:
+        notify.notify(
+            db,
+            appt.user_id,
+            "note_published",
+            "Catatan dokter tersedia",
+            f"{doctor.name} mengirim catatan konsultasi {notify.booking_label(appt)}.",
+            "appointment",
+            appt.id,
+        )
+        db.refresh(note)
     return notes.to_note_out(note, appt)
 
 

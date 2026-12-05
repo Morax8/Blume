@@ -1164,6 +1164,132 @@ def main() -> int:
                 db.query(Appointment).filter(Appointment.user_id.in_(ids33)).delete(synchronize_session=False)
                 db.commit()
 
+        # ── notifikasi di dalam app ──
+        print("\n[34] notifikasi: booking, batal, pesan, catatan, pengingat sesi, baca")
+        jam_asli34 = booking.now_utc
+        ids34: list[str] = []
+        sockets34: list = []
+        try:
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            HP34, uid34, _ = user_baru("Pasien Notif")
+            ids34.append(uid34)
+            anindya_id = dokter_anindya.get("id")
+            apt = "/api/appointments"
+            notif = "/api/notifications"
+
+            def daftar(h: dict) -> list[dict]:
+                rr = c.get(notif, headers=h)
+                return rr.json() if rr.status_code == 200 else []
+
+            def jumlah(h: dict) -> int:
+                return c.get(f"{notif}/unread-count", headers=h).json().get("count", -1)
+
+            diterima: list[dict] = []
+            cl_d = socketio.Client(logger=False, engineio_logger=False)
+            cl_d.on("notification", lambda data: diterima.append(data))
+            cl_d.connect(BASE, auth={"token": HD["Authorization"].split(" ", 1)[1]}, transports=["websocket"], wait_timeout=10)
+            sockets34.append(cl_d)
+
+            awal = jumlah(HD)
+            b1 = c.post(apt, headers=HP34, json={"doctorId": anindya_id, "startsAt": "2026-12-10T05:00:00Z"}).json()["id"]
+            cek("booking baru: unread dokter +1", jumlah(HD) == awal + 1)
+            item = next((n for n in daftar(HD) if n.get("targetId") == b1), {})
+            cek("item booking_new menunjuk booking", item.get("kind") == "booking_new" and item.get("targetType") == "appointment", str(item))
+            for _ in range(30):
+                if diterima:
+                    break
+                time.sleep(0.1)
+            cek("socket dokter menerima event notification", any((d.get("item") or {}).get("targetId") == b1 for d in diterima), str(diterima)[:160])
+            cek("event membawa unreadCount", all(isinstance(d.get("unreadCount"), int) for d in diterima))
+            b2 = c.post(apt, headers=HP34, json={"doctorId": anindya_id, "startsAt": "2026-12-11T05:00:00Z"}).json()["id"]
+            c.delete(f"{apt}/{b2}", headers=HP34)
+            kinds = [n["kind"] for n in daftar(HD) if n.get("targetId") == b2]
+            cek("batal: dokter dapat booking_cancelled", "booking_cancelled" in kinds, str(kinds))
+            cek("pasien tidak dapat notifikasi booking sendiri", jumlah(HP34) == 0, str(jumlah(HP34)))
+
+            # pesan: pasien di room, dokter tidak
+            booking.now_utc = lambda: datetime(2026, 12, 10, 5, 5, 0)
+            room34 = c.post("/api/chat/rooms", headers=HP34, json={"doctorId": anindya_id}).json().get("id")
+            cl_p = socketio.Client(logger=False, engineio_logger=False)
+            cl_p.connect(BASE, auth={"token": HP34["Authorization"].split(" ", 1)[1]}, transports=["websocket"], wait_timeout=10)
+            sockets34.append(cl_p)
+            cl_p.call("joinRoom", {"roomId": room34}, timeout=10)
+            for isi in ("satu", "dua", "tiga"):
+                cl_p.call("sendMessage", {"roomId": room34, "content": isi}, timeout=10)
+            pesan = [n for n in daftar(HD) if n.get("kind") == "message" and n.get("targetId") == room34 and not n.get("read")]
+            cek("3 pesan -> 1 notifikasi pesan", len(pesan) == 1, str(len(pesan)))
+            cek("isi notifikasi = pesan terakhir", (pesan[0] if pesan else {}).get("body") == "tiga", str(pesan)[:120])
+            cek("judul = nama pengirim", (pesan[0] if pesan else {}).get("title") == "Pasien Notif")
+            c.post(f"{notif}/read-all", headers=HD)
+            cl_d.call("joinRoom", {"roomId": room34}, timeout=10)
+            cl_p.call("sendMessage", {"roomId": room34, "content": "empat"}, timeout=10)
+            cek("penerima sedang di room: tanpa notifikasi", jumlah(HD) == 0, str(jumlah(HD)))
+            cl_d.call("leaveRoom", {"roomId": room34}, timeout=10)
+            cl_d.call("sendMessage", {"roomId": room34, "content": "balasan"}, timeout=10)
+            cek("pasien di room: balasan dokter tanpa notifikasi", jumlah(HP34) == 0, str(jumlah(HP34)))
+            cl_p.call("leaveRoom", {"roomId": room34}, timeout=10)
+            cl_d.call("sendMessage", {"roomId": room34, "content": "sudah keluar?"}, timeout=10)
+            pp = [n for n in daftar(HP34) if n.get("kind") == "message"]
+            cek("pasien keluar room: dapat notifikasi pesan dokter", len(pp) == 1 and pp[0].get("body") == "sudah keluar?", str(pp)[:160])
+            c.post(f"{notif}/read-all", headers=HP34)
+
+            # catatan
+            c.put(f"/api/doctor/appointments/{b1}/note", headers=HD, json={"subjective": "gatal"})
+            cek("simpan draf: pasien tanpa notifikasi", jumlah(HP34) == 0)
+            c.post(f"/api/doctor/appointments/{b1}/note/publish", headers=HD)
+            np_ = [n for n in daftar(HP34) if n.get("kind") == "note_published"]
+            cek("kirim catatan: pasien dapat note_published", len(np_) == 1 and np_[0].get("targetId") == b1, str(np_)[:160])
+            c.post(f"/api/doctor/appointments/{b1}/note/publish", headers=HD)
+            c.put(f"/api/doctor/appointments/{b1}/note", headers=HD, json={"plan": "salep"})
+            cek("kirim ulang + edit: tidak menambah", len([n for n in daftar(HP34) if n.get("kind") == "note_published"]) == 1)
+
+            # pengingat sesi
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            b3 = c.post(apt, headers=HP34, json={"doctorId": anindya_id, "startsAt": "2026-12-10T07:00:00Z"}).json()["id"]
+            b4 = c.post(apt, headers=HP34, json={"doctorId": anindya_id, "startsAt": "2026-12-10T06:30:00Z"}).json()["id"]
+            booking.now_utc = lambda: datetime(2026, 12, 10, 6, 55, 0)  # 5 menit sebelum B3, B4 sudah mulai
+            jumlah(HP34)
+            jumlah(HP34)
+            daftar(HP34)
+            sp = [n for n in daftar(HP34) if n.get("kind") == "session_soon"]
+            cek("pengingat pasien tepat 1 (B3)", len(sp) == 1 and sp[0].get("targetId") == b3, str([(n.get("targetId"), n.get("kind")) for n in sp]))
+            sd = [n for n in daftar(HD) if n.get("kind") == "session_soon" and n.get("targetId") in (b3, b4)]
+            cek("pengingat dokter tepat 1 (B3)", len(sd) == 1 and sd[0].get("targetId") == b3, str(len(sd)))
+            jumlah(HD)
+            cek("refresh dokter tidak menggandakan", len([n for n in daftar(HD) if n.get("kind") == "session_soon" and n.get("targetId") == b3]) == 1)
+            booking.now_utc = lambda: datetime(2026, 12, 10, 6, 45, 0)  # di luar jendela B3 (15 menit sebelum)
+            HP34b, uid34b, _ = user_baru("Pasien Jendela")
+            ids34.append(uid34b)
+            b5 = c.post(apt, headers=HP34b, json={"doctorId": anindya_id, "startsAt": "2026-12-10T07:30:00Z"}).json()["id"]
+            booking.now_utc = lambda: datetime(2026, 12, 10, 7, 31, 0)  # B5 sudah mulai
+            jumlah(HP34b)
+            cek("setelah sesi mulai: tanpa pengingat", not [n for n in daftar(HP34b) if n.get("kind") == "session_soon"])
+            _ = b5
+
+            # baca
+            semua = daftar(HP34)
+            sid_n = next((n["id"] for n in semua if not n.get("read")), "")
+            r = c.post(f"{notif}/{sid_n}/read", headers=HP34)
+            cek("read satu 200", r.status_code == 200, str(r.status_code))
+            cek("item jadi read", next((n for n in daftar(HP34) if n["id"] == sid_n), {}).get("read") is True)
+            r = c.post(f"{notif}/{sid_n}/read", headers=HD)
+            cek("read notifikasi orang lain -> 404", r.status_code == 404, str(r.status_code))
+            r = c.post(f"{notif}/read-all", headers=HP34)
+            cek("read-all 200 dan count 0", r.status_code == 200 and jumlah(HP34) == 0)
+            cek("tanpa token -> 401", c.get(notif).status_code == 401)
+        except Exception as exc:  # noqa: BLE001
+            cek("notifikasi", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli34
+            for cl in sockets34:
+                try:
+                    cl.disconnect()
+                except Exception:  # noqa: BLE001
+                    pass
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(ids34)).delete(synchronize_session=False)
+                db.commit()
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

@@ -10,7 +10,9 @@ Event yang didukung:
   connect       -> validasi token, simpan user_id di session
   joinRoom      -> masuk room {roomId}
   leaveRoom     -> keluar room {roomId}
-  sendMessage   -> simpan pesan {roomId, content} + broadcast receiveMessage
+  sendMessage   -> simpan pesan {roomId, content} + broadcast receiveMessage;
+                   lawan bicara yang tidak sedang di room mendapat notifikasi
+Setiap koneksi juga masuk ruang pribadi `user:<id>` untuk event `notification`.
   disconnect    -> log saja
 
 @format
@@ -21,9 +23,9 @@ from urllib.parse import parse_qs
 
 import socketio
 
-from . import booking, schemas
+from . import booking, notify, schemas
 from .database import SessionLocal
-from .models import ChatRoom, Message, User
+from .models import ChatRoom, Doctor, Message, User
 from .security import decode_access_token
 
 logger = logging.getLogger("blume.socket")
@@ -67,6 +69,7 @@ async def connect(sid: str, environ: dict, auth: dict | None):
         db.close()
 
     await sio.save_session(sid, session)
+    await sio.enter_room(sid, notify.user_room(user_id))
     logger.info("Socket terhubung: sid=%s user=%s", sid, user_id)
 
 
@@ -162,11 +165,33 @@ async def send_message(sid: str, data):
             "createdAt": schemas.iso(message.created_at),
             "status": "sent",
         }
+        if session.get("role") == "doctor":
+            recipient_id = room.user_id
+        else:
+            room_doctor = db.get(Doctor, room.doctor_id)
+            recipient_id = room_doctor.user_id if room_doctor else None
+        sender = db.get(User, user_id)
+        sender_name = (
+            sender.doctor_profile.name
+            if sender is not None and sender.role == "doctor" and sender.doctor_profile
+            else (sender.name if sender else "Pesan baru")
+        )
+        await sio.emit("receiveMessage", payload, room=room_id)
+        if recipient_id and not await _in_room(room_id, recipient_id):
+            notify.notify_message(db, recipient_id, room_id, sender_name, content)
     finally:
         db.close()
 
-    await sio.emit("receiveMessage", payload, room=room_id)
     return {"ok": True}
+
+
+async def _in_room(room_id: str, user_id: str) -> bool:
+    """True bila salah satu koneksi milik `user_id` sedang berada di room chat ini."""
+    for sid, _eio_sid in sio.manager.get_participants("/", room_id):
+        session = await sio.get_session(sid) or {}
+        if session.get("user_id") == user_id:
+            return True
+    return False
 
 
 @sio.event

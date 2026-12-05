@@ -138,6 +138,17 @@ class NoteIn(BaseModel):
     advice: Optional[str] = Field(default=None, max_length=2000)
 
 
+class NotificationOut(BaseModel):
+    id: str
+    kind: str  # booking_new | booking_cancelled | message | note_published | session_soon
+    title: str
+    body: str
+    targetType: Optional[str] = None  # 'appointment' | 'room'
+    targetId: Optional[str] = None
+    read: bool
+    createdAt: str
+
+
 class NoteOut(BaseModel):
     subjective: Optional[str] = None
     objective: Optional[str] = None

@@ -13,6 +13,7 @@ dijalankan uvicorn (bukan `fastapi_app`).
 @format
 """
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -25,7 +26,16 @@ from .config import settings
 from .database import Base, SessionLocal, engine
 from .ml.inference import predictor
 from .models import Appointment
-from .routers import appointments, auth, chat, detection, doctor_portal, doctors
+from . import notify
+from .routers import (
+    appointments,
+    auth,
+    chat,
+    detection,
+    doctor_portal,
+    doctors,
+    notifications,
+)
 from .schemas import HealthOut
 from .migrations import ensure_columns
 from .seed import seed
@@ -38,6 +48,7 @@ logger = logging.getLogger("blume")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Startup: buat tabel, isi seed data, dan (opsional) muat model ML."""
+    notify.bind_loop(asyncio.get_running_loop())
     Base.metadata.create_all(bind=engine)
     ensure_columns(engine)
     # create_all tidak menambah indeks ke tabel yang sudah ada: buat bila belum ada.
@@ -69,6 +80,7 @@ fastapi_app.include_router(detection.router)
 fastapi_app.include_router(chat.router)
 fastapi_app.include_router(appointments.router)
 fastapi_app.include_router(doctor_portal.router)
+fastapi_app.include_router(notifications.router)
 
 # File gambar hasil upload disajikan statis di /uploads
 fastapi_app.mount("/uploads", StaticFiles(directory=str(settings.UPLOAD_DIR)), name="uploads")
