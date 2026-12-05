@@ -29,8 +29,9 @@ import { HomeQuickActions } from '../../components/home/HomeQuickActions';
 import { detectionService } from '../../services/detectionService';
 import { doctorService } from '../../services/doctorService';
 import { useAuthStore } from '../../store/useAuthStore';
+import { BandScreen } from '../../components/common/BandScreen';
 import { pesanError } from '../../utils/apiError';
-import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '../../utils/constants';
+import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import type { DetectionHistoryItem } from '../../types/detection';
 import type { Doctor } from '../../types/user';
 import type { HomeStackParamList, MainTabParamList } from '../../types/navigation';
@@ -139,20 +140,19 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   return (
-    <View style={styles.container}>
-      {/* Sapaan user di atas latar hijau, di atas sheet */}
-      <View style={styles.greetingRow}>
+    <BandScreen
+      level="root"
+      title={
         <Text style={styles.greeting} numberOfLines={1}>
           Halo, {user?.name ?? 'Sahabat Sehat'}{' '}
           <Ionicons name="heart" size={22} color={Colors.brandAccent} />
         </Text>
+      }
+      right={
         <View style={styles.logoBadge}>
           <Ionicons name="medkit-outline" size={24} color={Colors.link} />
         </View>
-      </View>
-
-      {/* Sheet putih: hero, aksi cepat, riwayat, dokter */}
-      <View style={styles.sheet}>
+      }>
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.content}
@@ -201,32 +201,15 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             onSeeAll={goToDoctorList}
           />
         </ScrollView>
-      </View>
-    </View>
+    </BandScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.band,
-  },
-  greetingRow: {
-    position: 'absolute',
-    top: 85,
-    left: 24,
-    right: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    zIndex: 1,
-  },
   greeting: {
-    flex: 1,
     fontSize: 24,
     fontFamily: FontFamily.bold,
-    color: Colors.text,
-    marginRight: Spacing.sm,
+    color: Colors.textOnBand,
   },
   logoBadge: {
     width: 44,
@@ -235,14 +218,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.canvas,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.canvas,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
-    overflow: 'hidden',
   },
   content: {
     paddingHorizontal: 24,

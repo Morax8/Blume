@@ -22,6 +22,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { DoctorCard } from '../../components/cards/DoctorCard';
 import { doctorService } from '../../services/doctorService';
 import { pesanError } from '../../utils/apiError';
+import { BandScreen } from '../../components/common/BandScreen';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import type { Doctor } from '../../types/user';
 import type { ConsultationStackParamList, MainTabParamList } from '../../types/navigation';
@@ -89,14 +90,7 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 
   return (
-    <View style={styles.container}>
-      {/* Judul di atas latar hijau */}
-      <View style={styles.titleWrap}>
-        <Text style={styles.title}>Konsultasi Dokter</Text>
-      </View>
-
-      {/* Sheet putih: search + daftar dokter */}
-      <View style={styles.sheet}>
+    <BandScreen level="root" title="Konsultasi Dokter" sheetStyle={styles.sheetPadding}>
         <Pressable
           onPress={() => navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })}
           hitSlop={8}
@@ -140,35 +134,12 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation, route }) => {
             }
           />
         )}
-      </View>
-    </View>
+    </BandScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.band,
-  },
-  titleWrap: {
-    position: 'absolute',
-    top: 45,
-    left: 31,
-    right: 31,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontFamily: FontFamily.semiBold,
-    letterSpacing: -0.5,
-    color: Colors.text,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.canvas,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
+  sheetPadding: {
     paddingHorizontal: 30,
     paddingVertical: 24,
   },

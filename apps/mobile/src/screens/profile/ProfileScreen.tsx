@@ -32,6 +32,7 @@ import {
 } from '../../store/notificationPrefs';
 import { useAuthStore } from '../../store/useAuthStore';
 import { computeScanStats, type ScanStats } from '../../utils/scanStats';
+import { BandScreen } from '../../components/common/BandScreen';
 import {
   APP_VERSION,
   Colors,
@@ -171,15 +172,8 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Judul di atas latar hijau */}
-      <View style={styles.titleWrap}>
-        <Text style={styles.title}>Profil</Text>
-      </View>
-
-      {/* Sheet putih: identitas + menu + logout */}
+    <BandScreen level="root" title="Profil">
       <ScrollView
-        style={styles.sheet}
         contentContainerStyle={[
           styles.sheetContent,
           { paddingBottom: insets.bottom + Spacing.xl },
@@ -252,35 +246,11 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
         <Text style={styles.versionText}>Blume v{APP_VERSION}</Text>
       </ScrollView>
-    </View>
+    </BandScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.band,
-  },
-  titleWrap: {
-    position: 'absolute',
-    top: 45,
-    left: 31,
-    right: 31,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontFamily: FontFamily.semiBold,
-    letterSpacing: -0.5,
-    color: Colors.text,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.canvas,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
-  },
   sheetContent: {
     paddingHorizontal: 24,
     paddingVertical: 24,
