@@ -8,7 +8,7 @@ import { isDoctor } from '../src/types/user';
 
 jest.mock('../src/services/api', () => ({
   __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
+  default: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn() },
 }));
 
 const get = api.get as jest.Mock;
@@ -71,4 +71,13 @@ test('uploadAvatar POST multipart ke /doctor/me/avatar', async () => {
   expect(post).toHaveBeenCalledWith('/doctor/me/avatar', expect.anything(), {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
+});
+
+test('getSchedule GET dan saveSchedule PUT /doctor/schedule', async () => {
+  const put = (api as unknown as { put: jest.Mock }).put;
+  put.mockResolvedValue({ data: { weekly: [], closures: [] } });
+  await doctorPortalService.getSchedule();
+  expect(get).toHaveBeenCalledWith('/doctor/schedule');
+  await doctorPortalService.saveSchedule({ weekly: [], closures: ['2026-12-14'] });
+  expect(put).toHaveBeenCalledWith('/doctor/schedule', { weekly: [], closures: ['2026-12-14'] });
 });

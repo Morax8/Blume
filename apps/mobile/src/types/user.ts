@@ -156,3 +156,10 @@ export interface DoctorRoom {
   appointmentId?: string | null;
   phase?: AppointmentPhase | null;
 }
+
+/** Jam praktik dokter: hari aktif (0 = Senin .. 6 = Minggu, jam 'HH:MM' WIB) + tanggal tutup. */
+export interface PracticeSchedule {
+  weekly: { weekday: number; start: string; end: string }[];
+  closures: string[];
+  isDefault?: boolean;
+}

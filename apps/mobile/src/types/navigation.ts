@@ -88,6 +88,7 @@ export type DoctorProfileStackParamList = {
   DoctorProfile: undefined;
   DoctorEditProfile: undefined;
   DoctorChangePassword: undefined;
+  DoctorPracticeSchedule: undefined;
 };
 
 export type DoctorChatStackParamList = {

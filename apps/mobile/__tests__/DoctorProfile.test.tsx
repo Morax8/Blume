@@ -88,3 +88,9 @@ test('menu Edit profil dan Ganti password membuka layarnya', async () => {
   await press(renderer, 'Ganti password');
   expect(navigate).toHaveBeenCalledWith('DoctorChangePassword');
 });
+
+test('menu Jam praktik membuka layar jam praktik', async () => {
+  const renderer = await renderProfile();
+  await press(renderer, 'Jam praktik');
+  expect(navigate).toHaveBeenCalledWith('DoctorPracticeSchedule');
+});

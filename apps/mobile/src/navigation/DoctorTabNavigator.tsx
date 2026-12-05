@@ -13,6 +13,7 @@ import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
 import { DoctorChangePasswordScreen } from '../screens/doctor/DoctorChangePasswordScreen';
 import { DoctorChatListScreen } from '../screens/doctor/DoctorChatListScreen';
 import { DoctorEditProfileScreen } from '../screens/doctor/DoctorEditProfileScreen';
+import { DoctorPracticeScheduleScreen } from '../screens/doctor/DoctorPracticeScheduleScreen';
 import { DoctorProfileScreen } from '../screens/doctor/DoctorProfileScreen';
 import { DoctorScanDetailScreen } from '../screens/doctor/DoctorScanDetailScreen';
 import { DoctorScheduleScreen } from '../screens/doctor/DoctorScheduleScreen';
@@ -60,6 +61,7 @@ function ProfileStackNavigator(): React.JSX.Element {
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="DoctorProfile" component={DoctorProfileScreen} />
       <ProfileStack.Screen name="DoctorEditProfile" component={DoctorEditProfileScreen} />
+      <ProfileStack.Screen name="DoctorPracticeSchedule" component={DoctorPracticeScheduleScreen} />
       <ProfileStack.Screen name="DoctorChangePassword" component={DoctorChangePasswordScreen} />
     </ProfileStack.Navigator>
   );

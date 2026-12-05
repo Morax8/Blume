@@ -35,7 +35,12 @@ export interface WibDay {
 
 /** Hari ini (WIB) dan 6 hari berikutnya. */
 export function nextSevenDays(now: Date): WibDay[] {
-  return Array.from({ length: 7 }, (_, i) => {
+  return nextDays(now, 7);
+}
+
+/** Hari ini (WIB) dan `count - 1` hari berikutnya. */
+export function nextDays(now: Date, count: number): WibDay[] {
+  return Array.from({ length: count }, (_, i) => {
     const date = new Date(now.getTime() + i * DAY_MS);
     const w = toWall(date);
     return {

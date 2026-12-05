@@ -6,7 +6,13 @@
 
 import api from './api';
 import { buildImageFormData } from '../utils/imageFormData';
-import type { ChatRoom, Doctor, DoctorAppointment, DoctorRoom } from '../types/user';
+import type {
+  ChatRoom,
+  Doctor,
+  DoctorAppointment,
+  DoctorRoom,
+  PracticeSchedule,
+} from '../types/user';
 import type { DetectionResult } from '../types/detection';
 
 export type DoctorMePayload = Partial<{
@@ -60,6 +66,18 @@ export const doctorPortalService = {
   /** PATCH /doctor/me {isOnline} */
   setOnline(isOnline: boolean): Promise<Doctor> {
     return doctorPortalService.updateMe({ isOnline });
+  },
+
+  /** GET /doctor/schedule -> jam praktik mingguan + tanggal tutup. */
+  async getSchedule(): Promise<PracticeSchedule> {
+    const { data } = await api.get<PracticeSchedule>('/doctor/schedule');
+    return data;
+  },
+
+  /** PUT /doctor/schedule: ganti seluruh jadwal (booking yang ada tidak berubah). */
+  async saveSchedule(schedule: PracticeSchedule): Promise<PracticeSchedule> {
+    const { data } = await api.put<PracticeSchedule>('/doctor/schedule', schedule);
+    return data;
   },
 
   /** POST /doctor/me/avatar (multipart `image`) -> profil dokter dengan foto baru. */

@@ -1,12 +1,20 @@
 /**
- * Profil dokter: identitas, saklar online, menu edit profil dan ganti password, keluar.
+ * Profil dokter: identitas, saklar online, menu edit profil / jam praktik / ganti password, keluar.
  *
  * @format
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Alert, Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Card } from '../../components/common/Card';
 import { SubScreen } from '../../components/common/SubScreen';
@@ -14,20 +22,45 @@ import { doctorPortalService } from '../../services/doctorPortalService';
 import { doctorService } from '../../services/doctorService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
-import { APP_VERSION, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
+import {
+  APP_VERSION,
+  Colors,
+  FontFamily,
+  FontSize,
+  Spacing,
+} from '../../utils/constants';
 import type { Doctor } from '../../types/user';
 import type { DoctorProfileStackParamList } from '../../types/navigation';
 
-type Props = NativeStackScreenProps<DoctorProfileStackParamList, 'DoctorProfile'>;
+type Props = NativeStackScreenProps<
+  DoctorProfileStackParamList,
+  'DoctorProfile'
+>;
 
-const MENU: { label: string; icon: React.ComponentProps<typeof Ionicons>['name']; route: 'DoctorEditProfile' | 'DoctorChangePassword' }[] = [
+const MENU: {
+  label: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  route:
+    | 'DoctorEditProfile'
+    | 'DoctorPracticeSchedule'
+    | 'DoctorChangePassword';
+}[] = [
   { label: 'Edit profil', icon: 'create-outline', route: 'DoctorEditProfile' },
-  { label: 'Ganti password', icon: 'key-outline', route: 'DoctorChangePassword' },
+  {
+    label: 'Jam praktik',
+    icon: 'time-outline',
+    route: 'DoctorPracticeSchedule',
+  },
+  {
+    label: 'Ganti password',
+    icon: 'key-outline',
+    route: 'DoctorChangePassword',
+  },
 ];
 
 export const DoctorProfileScreen: React.FC<Props> = ({ navigation }) => {
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
+  const user = useAuthStore(state => state.user);
+  const logout = useAuthStore(state => state.logout);
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [online, setOnline] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -39,7 +72,7 @@ export const DoctorProfileScreen: React.FC<Props> = ({ navigation }) => {
     let cancelled = false;
     doctorService
       .getDoctorById(user.doctorId)
-      .then((data) => {
+      .then(data => {
         if (!cancelled) {
           setDoctor(data);
           setOnline(data.isOnline === true);
@@ -99,7 +132,9 @@ export const DoctorProfileScreen: React.FC<Props> = ({ navigation }) => {
         {doctor?.specialization ? (
           <Text style={styles.meta}>{doctor.specialization}</Text>
         ) : null}
-        {doctor?.hospital ? <Text style={styles.meta}>{doctor.hospital}</Text> : null}
+        {doctor?.hospital ? (
+          <Text style={styles.meta}>{doctor.hospital}</Text>
+        ) : null}
         {doctor?.bio ? <Text style={styles.bio}>{doctor.bio}</Text> : null}
         <Text style={styles.email}>{user?.email ?? '-'}</Text>
       </Card>
@@ -107,7 +142,9 @@ export const DoctorProfileScreen: React.FC<Props> = ({ navigation }) => {
       <Card style={styles.row}>
         <View style={styles.rowText}>
           <Text style={styles.rowLabel}>Online</Text>
-          <Text style={styles.rowSubtitle}>Terlihat pasien di daftar dokter</Text>
+          <Text style={styles.rowSubtitle}>
+            Terlihat pasien di daftar dokter
+          </Text>
         </View>
         <Switch
           testID="switch-online"
@@ -119,15 +156,20 @@ export const DoctorProfileScreen: React.FC<Props> = ({ navigation }) => {
         />
       </Card>
 
-      {MENU.map((item) => (
+      {MENU.map(item => (
         <Pressable
           key={item.route}
           accessibilityRole="button"
-          onPress={() => navigation.navigate(item.route)}>
+          onPress={() => navigation.navigate(item.route)}
+        >
           <Card style={[styles.row, styles.menuRow]}>
             <Ionicons name={item.icon} size={20} color={Colors.link} />
             <Text style={[styles.rowLabel, styles.rowText]}>{item.label}</Text>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={Colors.textSecondary}
+            />
           </Card>
         </Pressable>
       ))}
