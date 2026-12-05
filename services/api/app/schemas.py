@@ -121,6 +121,33 @@ class AppointmentOut(BaseModel):
     phase: str
     serverNow: str
     detection: Optional[DetectionBrief] = None
+    # True bila dokter sudah mengirim catatan konsultasi.
+    hasNote: bool = False
+
+
+# ─────────────────────────────────────────────────────────────
+# Catatan konsultasi
+# ─────────────────────────────────────────────────────────────
+class NoteIn(BaseModel):
+    """Field yang dikirim saja yang diubah."""
+
+    subjective: Optional[str] = Field(default=None, max_length=2000)
+    objective: Optional[str] = Field(default=None, max_length=2000)
+    assessment: Optional[str] = Field(default=None, max_length=2000)
+    plan: Optional[str] = Field(default=None, max_length=2000)
+    advice: Optional[str] = Field(default=None, max_length=2000)
+
+
+class NoteOut(BaseModel):
+    subjective: Optional[str] = None
+    objective: Optional[str] = None
+    assessment: Optional[str] = None
+    plan: Optional[str] = None
+    advice: Optional[str] = None
+    status: str  # 'draft' | 'published'
+    publishedAt: Optional[str] = None
+    updatedAt: str
+    editableUntil: str
 
 
 # ─────────────────────────────────────────────────────────────
@@ -143,6 +170,7 @@ class DoctorAppointmentOut(BaseModel):
     patient: PatientBrief
     roomId: Optional[str] = None
     detection: Optional[DetectionBrief] = None
+    noteStatus: str = "none"  # 'none' | 'draft' | 'published'
 
 
 class DoctorRoomOut(BaseModel):

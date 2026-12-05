@@ -14,11 +14,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import booking, schemas
+from .. import booking, notes, schemas
 from ..database import get_db
 from ..deps import get_current_patient, public_base_url
 from ..models import Appointment, Detection, Doctor, User
-from ..schemas import AppointmentCreate, AppointmentOut, DetectionBrief
+from ..schemas import AppointmentCreate, AppointmentOut, DetectionBrief, NoteOut
 from .detection import _get_owned as get_owned_detection
 from .doctors import to_doctor_out
 
@@ -50,6 +50,7 @@ def to_appointment_out(appt: Appointment, now: datetime, base_url: str) -> Appoi
         phase=booking.phase_of(appt.starts_at, appt.status, now),
         serverNow=schemas.iso(now),
         detection=to_detection_brief(appt.detection, base_url),
+        hasNote=appt.note_record is not None and appt.note_record.published_at is not None,
     )
 
 
@@ -156,3 +157,17 @@ def cancel_appointment(
     appt.status = "cancelled"
     db.commit()
     return {"success": True}
+
+
+@router.get("/{appointment_id}/note", response_model=NoteOut)
+def get_note(
+    appointment_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_patient),
+):
+    """Catatan dokter untuk booking ini; 404 selama belum dikirim ke pasien."""
+    appt = _own_appointment(db, appointment_id, current_user)
+    note = notes.note_for(db, appt.id)
+    if note is None or note.published_at is None:
+        raise HTTPException(status_code=404, detail="Catatan belum ada")
+    return notes.to_note_out(note, appt)

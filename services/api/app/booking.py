@@ -88,6 +88,24 @@ def slot_error(db: Session, doctor_id: str, starts_at: datetime, now: datetime) 
     return None
 
 
+NOTE_EDIT_DAYS = 7
+
+
+def note_window_error(starts_at: datetime, status: str, now: datetime) -> str | None:
+    """Pesan error bila catatan tidak boleh ditulis/diubah sekarang; None bila boleh."""
+    if status == "cancelled":
+        return "Booking dibatalkan"
+    if now < starts_at:
+        return "Catatan bisa ditulis sejak sesi dimulai"
+    if now > note_editable_until(starts_at):
+        return "Batas edit catatan 7 hari setelah sesi"
+    return None
+
+
+def note_editable_until(starts_at: datetime) -> datetime:
+    return ends_at(starts_at) + timedelta(days=NOTE_EDIT_DAYS)
+
+
 def phase_of(starts_at: datetime, status: str, now: datetime) -> str:
     """'upcoming' | 'active' | 'finished' | 'cancelled'."""
     if status == "cancelled":

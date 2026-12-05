@@ -1069,6 +1069,101 @@ def main() -> int:
                 db.query(DoctorClosure).filter(DoctorClosure.doctor_id == bagas32).delete(synchronize_session=False)
                 db.commit()
 
+        # ── catatan konsultasi + riwayat pasien ──
+        print("\n[33] catatan konsultasi (draf/kirim) dan riwayat pasien")
+        jam_asli33 = booking.now_utc
+        ids33: list[str] = []
+        try:
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)
+            HP33, uid33, _ = user_baru("Pasien Catatan")
+            HL33, uidl33, _ = user_baru("Pasien Lain Catatan")
+            ids33 += [uid33, uidl33]
+            anindya_id = dokter_anindya.get("id")
+            rb = c.post("/api/auth/login", json={"email": "bagas@blume.id", "password": "dokter1234"}).json()
+            HB33 = {"Authorization": f"Bearer {rb.get('token')}"}
+            bagas_id = rb.get("user", {}).get("doctorId", "")
+            apt = "/api/appointments"
+            b1 = c.post(apt, headers=HP33, json={"doctorId": anindya_id, "startsAt": "2026-12-10T05:00:00Z"}).json()["id"]
+            b3 = c.post(apt, headers=HP33, json={"doctorId": anindya_id, "startsAt": "2026-12-10T06:00:00Z"}).json()["id"]
+            b2 = c.post(apt, headers=HP33, json={"doctorId": anindya_id, "startsAt": "2026-12-11T05:00:00Z"}).json()["id"]
+            b4 = c.post(apt, headers=HP33, json={"doctorId": anindya_id, "startsAt": "2026-12-12T05:00:00Z"}).json()["id"]
+            bx = c.post(apt, headers=HP33, json={"doctorId": bagas_id, "startsAt": "2026-12-10T05:00:00Z"}).json()["id"]
+            c.delete(f"{apt}/{b4}", headers=HP33)
+            note = lambda b: f"/api/doctor/appointments/{b}/note"  # noqa: E731
+
+            r = c.put(note(b1), headers=HD, json={"subjective": "gatal"})
+            cek("sebelum sesi -> 400", r.status_code == 400 and r.json().get("detail") == "Catatan bisa ditulis sejak sesi dimulai", r.text[:100])
+            r = c.get(note(b1), headers=HD)
+            cek("catatan belum ada -> 404", r.status_code == 404, str(r.status_code))
+            r = c.put(note(b4), headers=HD, json={"subjective": "x"})
+            cek("booking batal -> 400", r.status_code == 400 and r.json().get("detail") == "Booking dibatalkan", r.text[:100])
+
+            booking.now_utc = lambda: datetime(2026, 12, 10, 5, 5, 0)  # di dalam B1
+            r = c.put(note(b1), headers=HD, json={"subjective": "gatal"})
+            cek("PUT draf 200", r.status_code == 200 and r.json().get("status") == "draft", r.text[:160])
+            cek("editableUntil = selesai + 7 hari", r.json().get("editableUntil") == "2026-12-17T05:30:00Z", str(r.json().get("editableUntil")))
+            r = c.get(f"{apt}/{b1}/note", headers=HP33)
+            cek("pasien: draf tidak terlihat (404)", r.status_code == 404, str(r.status_code))
+            cek("pasien: hasNote false selama draf", c.get(f"{apt}/{b1}", headers=HP33).json().get("hasNote") is False)
+            cek("dokter: noteStatus draft", c.get(f"/api/doctor/appointments/{b1}", headers=HD).json().get("noteStatus") == "draft")
+
+            r = c.post(f"{note(b1)}/publish", headers=HD)
+            p1 = r.json().get("publishedAt") if r.status_code == 200 else None
+            cek("publish 200", r.status_code == 200 and r.json().get("status") == "published" and bool(p1), r.text[:160])
+            r = c.get(f"{apt}/{b1}/note", headers=HP33)
+            cek("pasien membaca catatan", r.status_code == 200 and r.json().get("subjective") == "gatal", r.text[:120])
+            cek("pasien: hasNote true", c.get(f"{apt}/{b1}", headers=HP33).json().get("hasNote") is True)
+            booking.now_utc = lambda: datetime(2026, 12, 10, 5, 10, 0)
+            r = c.post(f"{note(b1)}/publish", headers=HD)
+            cek("publish ulang idempoten", r.status_code == 200 and r.json().get("publishedAt") == p1, str(r.json().get("publishedAt")))
+            c.put(note(b1), headers=HD, json={"plan": "salep"})
+            pn = c.get(f"{apt}/{b1}/note", headers=HP33).json()
+            cek("edit setelah kirim langsung terlihat", pn.get("plan") == "salep" and pn.get("subjective") == "gatal", str(pn)[:160])
+
+            r = c.get(note(b1), headers=HB33)
+            cek("dokter lain GET catatan -> 404", r.status_code == 404, str(r.status_code))
+            r = c.get(f"{apt}/{b1}/note", headers=HL33)
+            cek("pasien lain GET catatan -> 404", r.status_code == 404, str(r.status_code))
+            r = c.put(note(bx), headers=HD, json={"subjective": "x"})
+            cek("dokter PUT catatan booking dokter lain -> 404", r.status_code == 404, str(r.status_code))
+            r = c.put(note(b1), headers=HD, json={"advice": "x" * 2001})
+            cek("field > 2000 karakter -> 422", r.status_code == 422, str(r.status_code))
+
+            booking.now_utc = lambda: datetime(2026, 12, 10, 6, 5, 0)  # di dalam B3
+            r = c.post(f"{note(b3)}/publish", headers=HD)
+            cek("publish tanpa catatan -> 400", r.status_code == 400 and r.json().get("detail") == "Catatan masih kosong", r.text[:100])
+            c.put(note(b3), headers=HD, json={"subjective": "  "})
+            r = c.post(f"{note(b3)}/publish", headers=HD)
+            cek("publish catatan kosong -> 400", r.status_code == 400 and r.json().get("detail") == "Catatan masih kosong", r.text[:100])
+
+            booking.now_utc = lambda: datetime(2026, 12, 17, 5, 31, 0)  # B1 selesai + 7 hari + 1 menit
+            r = c.put(note(b1), headers=HD, json={"plan": "telat"})
+            cek("lewat 7 hari -> 400", r.status_code == 400 and r.json().get("detail") == "Batas edit catatan 7 hari setelah sesi", r.text[:100])
+            cek("pasien tetap membaca catatan lama", c.get(f"{apt}/{b1}/note", headers=HP33).json().get("plan") == "salep")
+
+            booking.now_utc = lambda: datetime(2026, 12, 11, 5, 5, 0)  # di dalam B2
+            r = c.get(f"/api/doctor/appointments/{b2}/history", headers=HD)
+            hist = {a["id"]: a for a in (r.json() if r.status_code == 200 else [])}
+            cek("riwayat 200", r.status_code == 200, str(r.status_code))
+            cek("riwayat memuat B1 (published)", hist.get(b1, {}).get("noteStatus") == "published", str(hist.get(b1))[:120])
+            cek("riwayat memuat B3 (draft)", hist.get(b3, {}).get("noteStatus") == "draft")
+            cek("riwayat tanpa booking ini", b2 not in hist)
+            cek("riwayat tanpa booking ke dokter lain", bx not in hist)
+            urut = [a["startsAt"] for a in r.json()] if r.status_code == 200 else []
+            cek("riwayat terbaru dulu", urut == sorted(urut, reverse=True), str(urut))
+            r = c.get(f"/api/doctor/appointments/{b2}/history", headers=HB33)
+            cek("dokter lain GET riwayat -> 404", r.status_code == 404, str(r.status_code))
+        except Exception as exc:  # noqa: BLE001
+            cek("catatan konsultasi", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli33
+            with SessionLocal() as db:
+                from app.models import ConsultationNote  # noqa: PLC0415
+                select_ids = [a.id for a in db.query(Appointment).filter(Appointment.user_id.in_(ids33))]
+                db.query(ConsultationNote).filter(ConsultationNote.appointment_id.in_(select_ids)).delete(synchronize_session=False)
+                db.query(Appointment).filter(Appointment.user_id.in_(ids33)).delete(synchronize_session=False)
+                db.commit()
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

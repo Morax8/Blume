@@ -160,6 +160,9 @@ class Appointment(Base):
     user: Mapped["User"] = relationship(back_populates="appointments")
     doctor: Mapped["Doctor"] = relationship()
     detection: Mapped["Detection | None"] = relationship()
+    note_record: Mapped["ConsultationNote | None"] = relationship(
+        uselist=False, cascade="all, delete-orphan"
+    )
 
 
 class DoctorSchedule(Base):
@@ -189,3 +192,25 @@ class DoctorClosure(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     doctor_id: Mapped[str] = mapped_column(ForeignKey("doctors.id", ondelete="CASCADE"), index=True)
     day: Mapped[Date] = mapped_column(SqlDate)
+
+
+class ConsultationNote(Base):
+    """Catatan konsultasi dokter untuk satu booking (SOAP + saran pengobatan).
+
+    Draf sampai `published_at` diisi ("Kirim ke pasien"); hanya yang terkirim terlihat pasien.
+    """
+
+    __tablename__ = "consultation_notes"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    appointment_id: Mapped[str] = mapped_column(
+        ForeignKey("appointments.id", ondelete="CASCADE"), unique=True
+    )
+    subjective: Mapped[str | None] = mapped_column(Text, nullable=True)
+    objective: Mapped[str | None] = mapped_column(Text, nullable=True)
+    assessment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    plan: Mapped[str | None] = mapped_column(Text, nullable=True)
+    advice: Mapped[str | None] = mapped_column(Text, nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

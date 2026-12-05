@@ -14,10 +14,10 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import booking, schemas
+from .. import booking, notes, schemas
 from ..database import get_db
 from ..deps import get_current_doctor, public_base_url
-from ..models import Appointment, ChatRoom, Doctor, DoctorClosure, DoctorSchedule, Message, User
+from ..models import Appointment, ChatRoom, ConsultationNote, Doctor, DoctorClosure, DoctorSchedule, Message, User
 from ..schemas import (
     ChatRoomOut,
     DetectionResult,
@@ -25,6 +25,8 @@ from ..schemas import (
     DoctorOut,
     DoctorRoomOut,
     DoctorMePayload,
+    NoteIn,
+    NoteOut,
     PatientBrief,
     PracticeScheduleIn,
     PracticeScheduleOut,
@@ -64,6 +66,7 @@ def _to_out(db: Session, appt: Appointment, now: datetime, base_url: str) -> Doc
         patient=_patient_brief(appt.user),
         roomId=room.id if room else None,
         detection=_visible_detection(appt, base_url),
+        noteStatus=notes.note_status(appt.note_record),
     )
 
 
@@ -130,6 +133,101 @@ def get_appointment_detection(
     if appt.detection is None or appt.status == "cancelled":
         raise HTTPException(status_code=404, detail="Scan tidak dilampirkan")
     return to_detection_result(appt.detection, public_base_url(request))
+
+
+@router.get("/appointments/{appointment_id}/history", response_model=list[DoctorAppointmentOut])
+def get_history(
+    appointment_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    current: CurrentDoctor = Depends(get_current_doctor),
+):
+    """Booking lain pasien ini ke dokter ini (bukan ke dokter lain), terbaru dulu."""
+    appt = _own_appointment(db, appointment_id, current[1])
+    rows = db.scalars(
+        select(Appointment)
+        .where(
+            Appointment.user_id == appt.user_id,
+            Appointment.doctor_id == appt.doctor_id,
+            Appointment.id != appt.id,
+        )
+        .order_by(Appointment.starts_at.desc())
+    ).all()
+    now = booking.now_utc()
+    base = public_base_url(request)
+    return [_to_out(db, a, now, base) for a in rows]
+
+
+@router.get("/appointments/{appointment_id}/note", response_model=NoteOut)
+def get_note(
+    appointment_id: str,
+    db: Session = Depends(get_db),
+    current: CurrentDoctor = Depends(get_current_doctor),
+):
+    """Catatan konsultasi booking ini (draf atau terkirim); 404 bila belum ada."""
+    appt = _own_appointment(db, appointment_id, current[1])
+    note = notes.note_for(db, appt.id)
+    if note is None:
+        raise HTTPException(status_code=404, detail="Catatan belum ada")
+    return notes.to_note_out(note, appt)
+
+
+@router.put("/appointments/{appointment_id}/note", response_model=NoteOut)
+def save_note(
+    appointment_id: str,
+    payload: NoteIn,
+    db: Session = Depends(get_db),
+    current: CurrentDoctor = Depends(get_current_doctor),
+):
+    """Buat/ubah catatan (sejak sesi dimulai sampai 7 hari setelah selesai).
+
+    Menyimpan tidak mengirim apa pun ke pasien; catatan yang sudah terkirim
+    langsung menampilkan perubahan.
+    """
+    appt = _own_appointment(db, appointment_id, current[1])
+    now = booking.now_utc()
+    error = booking.note_window_error(appt.starts_at, appt.status, now)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
+    note = notes.note_for(db, appt.id)
+    if note is None:
+        note = ConsultationNote(appointment_id=appt.id, created_at=now)
+        db.add(note)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(note, field, (value or "").strip() or None)
+    note.updated_at = now
+    db.commit()
+    db.refresh(note)
+    return notes.to_note_out(note, appt)
+
+
+def publish_note(db: Session, appt: Appointment, now: datetime) -> tuple[ConsultationNote, bool]:
+    """Kirim catatan ke pasien; (catatan, True bila baru pertama kali dikirim)."""
+    error = booking.note_window_error(appt.starts_at, appt.status, now)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
+    note = notes.note_for(db, appt.id)
+    if notes.is_empty(note):
+        raise HTTPException(status_code=400, detail="Catatan masih kosong")
+    assert note is not None
+    first = note.published_at is None
+    if first:
+        note.published_at = now
+        db.commit()
+        db.refresh(note)
+    return note, first
+
+
+@router.post("/appointments/{appointment_id}/note/publish", response_model=NoteOut)
+def publish(
+    appointment_id: str,
+    db: Session = Depends(get_db),
+    current: CurrentDoctor = Depends(get_current_doctor),
+):
+    """Kirim catatan ke pasien (idempoten: kiriman ulang tidak mengubah apa pun)."""
+    appt = _own_appointment(db, appointment_id, current[1])
+    note, _first = publish_note(db, appt, booking.now_utc())
+    return notes.to_note_out(note, appt)
 
 
 @router.post("/appointments/{appointment_id}/room", response_model=ChatRoomOut)
