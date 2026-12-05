@@ -13,7 +13,8 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 
 interface HeaderProps {
-  title: string;
+  /** String atau elemen (dibungkus gaya judul bila string). */
+  title: React.ReactNode;
   /** Tampilkan tombol back di kiri. */
   showBack?: boolean;
   /** Handler tombol back (wajib jika showBack). */
@@ -43,7 +44,13 @@ export const Header: React.FC<HeaderProps> = ({
       ]}>
       <View style={styles.side}>
         {showBack ? (
-          <Pressable onPress={onBack} hitSlop={12} style={styles.backButton}>
+          <Pressable
+            testID="header-back"
+            accessibilityRole="button"
+            accessibilityLabel="Kembali"
+            onPress={onBack}
+            hitSlop={12}
+            style={styles.backButton}>
             <Ionicons
               name="chevron-back"
               size={24}
@@ -53,9 +60,13 @@ export const Header: React.FC<HeaderProps> = ({
         ) : null}
       </View>
 
-      <Text style={[styles.title, isHero && styles.titleHero]} numberOfLines={1}>
-        {title}
-      </Text>
+      {typeof title === 'string' ? (
+        <Text style={[styles.title, isHero && styles.titleHero]} numberOfLines={1}>
+          {title}
+        </Text>
+      ) : (
+        <View style={styles.titleNode}>{title}</View>
+      )}
 
       <View style={[styles.side, styles.right]}>{right}</View>
     </View>
@@ -97,6 +108,10 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     letterSpacing: -0.5,
     color: Colors.text,
+  },
+  titleNode: {
+    flex: 1,
+    alignItems: 'center',
   },
   titleHero: {
     color: Colors.textOnBand,

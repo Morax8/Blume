@@ -1,6 +1,6 @@
 /**
- * Kerangka sub-screen Profil: latar hijau, Header dengan tombol back,
- * dan sheet putih yang bisa di-scroll berisi konten.
+ * BandScreen + sheet yang bisa di-scroll. Dengan `onBack` menjadi halaman
+ * turunan (sub); tanpa `onBack` menjadi tab utama (root).
  *
  * @format
  */
@@ -11,11 +11,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Header } from './Header';
-import { BorderRadius, Colors, Spacing } from '../../utils/constants';
+import { BandScreen } from './BandScreen';
+import { Spacing } from '../../utils/constants';
 
 interface SubScreenProps {
   title: string;
@@ -28,11 +27,10 @@ export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children })
   const insets = useSafeAreaInsets();
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header title={title} showBack={onBack !== undefined} onBack={onBack} variant="hero" />
-      <View style={styles.sheet}>
+    <BandScreen level={onBack ? 'sub' : 'root'} title={title} onBack={onBack}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -41,23 +39,14 @@ export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children })
           ]}>
           {children}
         </ScrollView>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </BandScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  flex: {
     flex: 1,
-    backgroundColor: Colors.band,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: Spacing.md,
-    backgroundColor: Colors.canvas,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
-    overflow: 'hidden',
   },
   content: {
     paddingHorizontal: 30,
