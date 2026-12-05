@@ -25,16 +25,106 @@ export const SOCKET_URL = ENV_SOCKET_URL || 'http://10.0.2.2:3000';
 export const API_TIMEOUT = Number(ENV_API_TIMEOUT) || 30000;
 
 /**
- * Palet warna tema Blume — nilai resmi dari Figma design system (file: Blume).
- * - Screen background = HIJAU (base), sheet konten = putih di atasnya
- * - pink (primary): CTA utama
- * - teal (secondary): aksi sekunder / disabled
- * - teks utama #1B1C1A; shadow tidak pernah hitam (lihat Shadows)
+ * Lapis 1 — palet brand Blume ("Serene Botanical Health"). Hanya dipakai di
+ * file ini; layar dan komponen memakai `Colors` (peran) di bawah.
+ */
+export const Palette = {
+  sage50: '#F1F7F1',
+  sage100: '#E6F0E7',
+  sage200: '#C7DECA',
+  sage500: '#8FB996',
+  sage700: '#406749',
+  sage900: '#1F3B27',
+  canvas: '#FBF9F6',
+  white: '#FFFFFF',
+  black: '#000000',
+  ink: '#1B1C1A',
+  inkBody: '#424942',
+  inkMuted: '#426657',
+  placeholder: '#6B726A',
+  line: '#E4E2DF',
+  pink: '#F1A4B0',
+  peach: '#FFE2C7',
+  peachText: '#5C3A00',
+  red: '#93000A',
+  redSoft: '#FFDAD6',
+} as const;
+
+/**
+ * Lapis 2 — peran warna. Semua halaman (pasien dan dokter) memakai peran yang
+ * sama supaya setiap layar terasa "Blume": pita sage di atas, sheet off-white,
+ * kartu putih, aksen sage tua. Fitur tidak punya warna sendiri.
  *
- * @format
+ * Aturan pemakaian:
+ * 1. Satu tombol utama (`primary`) per area pandang; aksi lain `secondary`,
+ *    `outline`, atau teks `link`. Berlaku untuk layar baru.
+ * 2. Status selalu warna + teks/ikon (mis. titik online + kata "Online").
+ * 3. Pink hanya `brandAccent` (dekorasi), tidak untuk aksi atau status.
+ * 4. Layar memakai `Colors`, bukan `Palette`.
+ * 5. Di atas pita (`band`) hanya `textOnBand`; kontras dijaga
+ *    `__tests__/colorContrast.test.ts` (≥ 4,5:1).
  */
 export const Colors = {
-  // ── Figma base tokens ──
+  // Brand & permukaan
+  band: Palette.sage500,
+  brand: Palette.sage500,
+  textOnBand: Palette.ink,
+  canvas: Palette.canvas,
+  card: Palette.white,
+  surfaceMuted: Palette.sage50,
+
+  // Aksi
+  primary: Palette.sage700,
+  primaryPressed: Palette.sage900,
+  primaryDisabled: Palette.sage200,
+  textOnPrimary: Palette.white,
+  secondary: Palette.sage100,
+  secondaryPressed: Palette.sage200,
+  textOnSecondary: Palette.sage700,
+  selected: Palette.sage700,
+  textOnSelected: Palette.white,
+  tabActive: Palette.sage700,
+  tabInactive: Palette.inkMuted,
+  accentSoft: Palette.sage100,
+  textOnAccentSoft: Palette.sage700,
+  hero: Palette.sage900,
+  textOnHero: Palette.white,
+  textOnHeroMuted: Palette.sage200,
+  link: Palette.sage700,
+
+  // Teks
+  text: Palette.ink,
+  textBody: Palette.inkBody,
+  textSecondary: Palette.inkMuted,
+  textPlaceholder: Palette.placeholder,
+
+  // Garis
+  border: Palette.line,
+  divider: Palette.line,
+  inputBorder: Palette.sage200,
+
+  // Status
+  warningBg: Palette.peach,
+  warningText: Palette.peachText,
+  error: Palette.red,
+  errorLight: Palette.redSoft,
+  severityMildBg: Palette.sage100,
+  severityMildText: Palette.sage700,
+  severityModerateBg: Palette.peach,
+  severityModerateText: Palette.peachText,
+  severitySevereBg: Palette.redSoft,
+  severitySevereText: Palette.red,
+  brandAccent: Palette.pink,
+  dotOnline: Palette.sage700,
+  dotOffline: Palette.inkMuted,
+
+  // Utilitas
+  overlay: 'rgba(0, 0, 0, 0.45)',
+  overlayLight: 'rgba(255, 255, 255, 0.2)',
+  white: Palette.white,
+  black: Palette.black,
+
+  // LEGACY — dihapus di Task 4
   base: '#A8DB95',
   baseLight: '#C2F9AD',
   baseDark: '#679656',
@@ -45,88 +135,46 @@ export const Colors = {
   pink: '#F1A4B0',
   pinkLight: '#FDAFBB',
   rose: '#A65F6A',
-
-  // ── Semantic roles ──
-  background: '#A8DB95', // screen background is GREEN, not white
+  background: '#A8DB95',
   backgroundTint: '#EAE5E5',
   heroBackground: '#A8DB95',
-  sheet: '#FFFFFF', // white content sheet on top of the green
+  sheet: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F5F3F0',
   surfaceSoft: '#EFEEEB',
-
-  // Actions — primary is PINK, secondary is TEAL
-  primary: '#F1A4B0',
-  primaryPressed: '#E0909C',
-  primaryDisabled: 'rgba(111, 163, 156, 0.5)',
   primaryLight: '#C2F9AD',
-  secondary: '#6FA39C',
-  secondaryPressed: '#5E8C86',
   tertiary: '#FDAFBB',
   actionDark: '#406749',
-
-  // Backwards-compatible aliases (old names, new meanings)
-  accent: '#6FA39C', // was pink, now teal = secondary action
+  accent: '#6FA39C',
   accentPressed: '#5E8C86',
   accentLight: '#C1E8D6',
-
-  // Text
-  text: '#1B1C1A',
-  textBody: '#424942',
-  textSecondary: '#426657',
   textMeta: '#426657',
-  textOnPrimary: 'rgba(0, 0, 0, 0.8)',
   textOnAccent: 'rgba(0, 0, 0, 0.8)',
-  textOnHero: '#1B1C1A',
   textOnDark: '#FFFFFF',
   textLink: '#3F6E68',
-  textPlaceholder: 'rgba(114, 121, 113, 0.7)',
-
-  // Borders
-  border: '#EAE5E5',
   borderInput: '#A65F6A',
   borderDivider: '#E4E2DF',
   borderOnHero: 'transparent',
-
-  // Status / severity
   statusCard: '#FFCFAD',
   success: '#A8DB95',
   successLight: '#C4EBD9',
   successText: '#002116',
-  severityMildBg: '#C4EBD9',
-  severityMildText: '#002116',
-  severityModerateBg: '#FFDAD9',
-  severityModerateText: '#3B080D',
-  severitySevereBg: '#FFDAD6',
-  severitySevereText: '#93000A',
   availableChipBg: '#C1E8D6',
   availableChipText: '#466A5B',
   activePillBg: '#8FB996',
   activePillText: '#244A2F',
-  dotOnline: '#406749',
-  dotOffline: '#424942',
-
-  // Errors
-  error: '#93000A',
-  errorLight: '#FFDAD6',
-
-  // Utility
-  white: '#FFFFFF',
-  black: '#000000',
-  overlay: 'rgba(0, 0, 0, 0.45)',
 } as const;
 
-/** Shadow design system — tidak pernah hitam. */
+/** Shadow design system — tidak pernah hitam (kehijauan). */
 export const Shadows = {
   card: {
-    shadowColor: '#6B9080',
+    shadowColor: Palette.sage700,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 24,
     elevation: 3,
   },
   soft: {
-    shadowColor: '#6B9080',
+    shadowColor: Palette.sage700,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 16,
