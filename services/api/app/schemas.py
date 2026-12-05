@@ -215,6 +215,8 @@ class ChatRoomOut(BaseModel):
     userId: str
     doctorId: str
     createdAt: str
+    # Hanya diisi portal dokter: booking acuan room (aktif -> akan datang -> terakhir selesai).
+    referenceAppointmentId: Optional[str] = None
 
 
 class HealthOut(BaseModel):

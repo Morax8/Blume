@@ -60,8 +60,15 @@ def _to_out(db: Session, appt: Appointment, now: datetime, base_url: str) -> Doc
         serverNow=schemas.iso(now),
         patient=_patient_brief(appt.user),
         roomId=room.id if room else None,
-        detection=to_detection_brief(appt.detection, base_url),
+        detection=_visible_detection(appt, base_url),
     )
+
+
+def _visible_detection(appt: Appointment, base_url: str):
+    """Scan terlampir; disembunyikan bila booking dibatalkan."""
+    if appt.status == "cancelled":
+        return None
+    return to_detection_brief(appt.detection, base_url)
 
 
 def _own_appointment(db: Session, appointment_id: str, doctor: Doctor) -> Appointment:
@@ -78,17 +85,20 @@ def list_appointments(
     db: Session = Depends(get_db),
     current: CurrentDoctor = Depends(get_current_doctor),
 ):
-    """Booking ke dokter ini (termasuk yang dibatalkan), urut waktu; filter tanggal WIB opsional."""
+    """Booking ke dokter ini (termasuk yang dibatalkan) pada satu tanggal WIB, urut waktu.
+
+    Tanpa `date`, dipakai tanggal hari ini (WIB).
+    """
     _, doctor = current
-    query = select(Appointment).where(Appointment.doctor_id == doctor.id)
-    if date_key is not None:
-        start = datetime(date_key.year, date_key.month, date_key.day) - booking.WIB_OFFSET
-        query = query.where(
-            Appointment.starts_at >= start,
-            Appointment.starts_at < start + timedelta(days=1),
-        )
-    rows = db.scalars(query.order_by(Appointment.starts_at.asc())).all()
     now = booking.now_utc()
+    day = date_key if date_key is not None else booking.today_wib(now)
+    start = datetime(day.year, day.month, day.day) - booking.WIB_OFFSET
+    query = select(Appointment).where(
+        Appointment.doctor_id == doctor.id,
+        Appointment.starts_at >= start,
+        Appointment.starts_at < start + timedelta(days=1),
+    )
+    rows = db.scalars(query.order_by(Appointment.starts_at.asc())).all()
     base = public_base_url(request)
     return [_to_out(db, a, now, base) for a in rows]
 
@@ -114,7 +124,7 @@ def get_appointment_detection(
 ):
     """Detail scan yang dilampirkan pasien ke booking ini (404 bila tidak ada)."""
     appt = _own_appointment(db, appointment_id, current[1])
-    if appt.detection is None:
+    if appt.detection is None or appt.status == "cancelled":
         raise HTTPException(status_code=404, detail="Scan tidak dilampirkan")
     return to_detection_result(appt.detection, public_base_url(request))
 
@@ -133,7 +143,10 @@ def open_room(
         db.add(room)
         db.commit()
         db.refresh(room)
-    return to_room_out(room)
+    out = to_room_out(room)
+    ref = booking.reference_appointment(db, appt.user_id, appt.doctor_id, booking.now_utc())
+    out.referenceAppointmentId = ref.id if ref else None
+    return out
 
 
 @router.get("/rooms", response_model=list[DoctorRoomOut])

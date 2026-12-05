@@ -787,7 +787,7 @@ def main() -> int:
             cek("pasien di /api/doctor -> 403", r.status_code == 403, str(r.status_code))
             cek("detail 'Khusus akun dokter'", r.json().get("detail") == "Khusus akun dokter")
 
-            r = c.get("/api/doctor/appointments", headers=HD)
+            r = c.get("/api/doctor/appointments", headers=HD, params={"date": "2026-12-11"})
             cek("dokter list jadwal 200", r.status_code == 200, str(r.status_code))
             daftar = {a["id"]: a for a in (r.json() if r.status_code == 200 else [])}
             cek("memuat S1 & S2", s1.get("id") in daftar and s2.get("id") in daftar)
@@ -954,6 +954,41 @@ def main() -> int:
             c.patch("/api/doctor/me", headers=HD, json={
                 "bio": asli30.get("bio") or "", "price": asli30.get("price") or 0, "hospital": asli30.get("hospital") or "",
             })
+
+        # ── perbaikan kecil portal dokter ──
+        print("\n[31] jadwal default hari ini, scan booking batal, booking acuan room")
+        jam_asli31 = booking.now_utc
+        ids31: list[str] = []
+        try:
+            booking.now_utc = lambda: datetime(2026, 12, 10, 3, 0, 0)  # 10:00 WIB, 10 Des
+            HP31, uid31, _ = user_baru("Pasien Acuan")
+            ids31.append(uid31)
+            anindya_id = dokter_anindya.get("id")
+            apt = "/api/appointments"
+            sid31 = c.post("/api/detection", headers=HP31, files={"image": ("s.jpg", gambar_jpeg(), "image/jpeg")}).json().get("id")
+            ba = c.post(apt, headers=HP31, json={"doctorId": anindya_id, "startsAt": "2026-12-10T05:00:00Z"}).json()
+            bb = c.post(apt, headers=HP31, json={"doctorId": anindya_id, "startsAt": "2026-12-10T07:00:00Z"}).json()
+            bc = c.post(apt, headers=HP31, json={"doctorId": anindya_id, "startsAt": "2026-12-11T06:00:00Z", "detectionId": sid31}).json()
+            hari_ini = {a["id"] for a in c.get("/api/doctor/appointments", headers=HD).json()}
+            cek("tanpa date memuat booking hari ini", ba.get("id") in hari_ini and bb.get("id") in hari_ini)
+            cek("tanpa date tidak memuat booking besok", bc.get("id") not in hari_ini)
+
+            c.delete(f"{apt}/{bc.get('id')}", headers=HP31)
+            r = c.get(f"/api/doctor/appointments/{bc.get('id')}", headers=HD)
+            cek("booking batal: detection null", r.status_code == 200 and r.json().get("detection") is None, str(r.json().get("detection")))
+            r = c.get(f"/api/doctor/appointments/{bc.get('id')}/detection", headers=HD)
+            cek("booking batal: GET detection -> 404", r.status_code == 404, str(r.status_code))
+
+            booking.now_utc = lambda: datetime(2026, 12, 10, 7, 5, 0)  # A selesai, B aktif
+            r = c.post(f"/api/doctor/appointments/{ba.get('id')}/room", headers=HD)
+            cek("room dari booking lama -> acuan booking aktif", r.json().get("referenceAppointmentId") == bb.get("id"), str(r.json()))
+        except Exception as exc:  # noqa: BLE001
+            cek("perbaikan portal dokter", False, f"{type(exc).__name__}: {exc}")
+        finally:
+            booking.now_utc = jam_asli31
+            with SessionLocal() as db:
+                db.query(Appointment).filter(Appointment.user_id.in_(ids31)).delete(synchronize_session=False)
+                db.commit()
 
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
