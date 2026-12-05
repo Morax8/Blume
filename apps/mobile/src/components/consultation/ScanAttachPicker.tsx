@@ -59,8 +59,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   optionSelected: {
-    backgroundColor: Colors.successText,
-    borderColor: Colors.successText,
+    backgroundColor: Colors.selected,
+    borderColor: Colors.selected,
   },
   thumb: {
     width: '100%',
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   textSelected: {
-    color: Colors.white,
+    color: Colors.textOnSelected,
   },
   empty: {
     fontSize: FontSize.sm,

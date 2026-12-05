@@ -38,22 +38,22 @@ interface ButtonProps extends PressableProps {
 const BG_COLOR: Record<ButtonVariant, string> = {
   primary: Colors.primary,
   secondary: Colors.secondary,
-  outline: Colors.white,
-  danger: Colors.severityModerateBg,
+  outline: Colors.card,
+  danger: Colors.errorLight,
 };
 
 const BG_PRESSED_COLOR: Record<ButtonVariant, string> = {
   primary: Colors.primaryPressed,
   secondary: Colors.secondaryPressed,
-  outline: Colors.surfaceSoft,
-  danger: Colors.severityModerateBg,
+  outline: Colors.surfaceMuted,
+  danger: Colors.errorLight,
 };
 
 const TEXT_COLOR: Record<ButtonVariant, string> = {
   primary: Colors.textOnPrimary,
-  secondary: Colors.textOnAccent,
-  outline: Colors.textLink,
-  danger: Colors.severityModerateText,
+  secondary: Colors.textOnSecondary,
+  outline: Colors.link,
+  danger: Colors.error,
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -90,8 +90,7 @@ export const Button: React.FC<ButtonProps> = ({
             size === 'large' && styles.textLarge,
             size === 'pill' && styles.textPill,
             {
-              color: TEXT_COLOR[variant],
-              opacity: isDisabled ? 0.5 : 1,
+              color: isDisabled ? Colors.textSecondary : TEXT_COLOR[variant],
             } as TextStyle,
           ]}>
           {title}
@@ -124,12 +123,12 @@ const styles = StyleSheet.create({
   },
   outlineBorder: {
     borderWidth: 1.5,
-    borderColor: Colors.textLink,
+    borderColor: Colors.link,
   },
   disabled: {
     backgroundColor: Colors.primaryDisabled,
     borderWidth: 0.5,
-    borderColor: Colors.teal,
+    borderColor: Colors.primaryDisabled,
   },
   text: {
     fontSize: FontSize.md,

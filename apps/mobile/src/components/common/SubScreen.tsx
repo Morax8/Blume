@@ -49,12 +49,12 @@ export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children })
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   sheet: {
     flex: 1,
     marginTop: Spacing.md,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     overflow: 'hidden',

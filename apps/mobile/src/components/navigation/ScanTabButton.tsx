@@ -32,7 +32,7 @@ export const ScanTabButton: React.FC<ScanTabButtonProps> = ({ onPress, accessibi
       accessibilityState={accessibilityState}
       style={styles.container}>
       <View style={styles.circle}>
-        <Ionicons name="scan-outline" size={30} color={Colors.white} />
+        <Ionicons name="scan-outline" size={30} color={Colors.textOnHero} />
       </View>
       <Text style={[styles.label, selected && styles.labelSelected]}>Scan</Text>
     </Pressable>
@@ -51,11 +51,11 @@ const styles = StyleSheet.create({
     height: CIRCLE,
     borderRadius: CIRCLE / 2,
     marginTop: -CIRCLE / 2,
-    backgroundColor: Colors.successText,
+    backgroundColor: Colors.hero,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
-    borderColor: Colors.surface,
+    borderColor: Colors.card,
     ...Shadows.card,
   },
   label: {
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   labelSelected: {
-    color: Colors.textLink,
+    color: Colors.link,
   },
 });

@@ -28,7 +28,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, onPress, style }
         <Image source={{ uri: doctor.avatarUrl }} style={styles.avatar} />
       ) : (
         <View style={[styles.avatar, styles.avatarPlaceholder]}>
-          <Ionicons name="person" size={24} color={Colors.textMeta} />
+          <Ionicons name="person" size={24} color={Colors.textSecondary} />
         </View>
       )}
       <View style={styles.info}>
@@ -53,7 +53,7 @@ export const DoctorCard: React.FC<DoctorCardProps> = ({ doctor, onPress, style }
     <View style={styles.meta}>
       {typeof doctor.rating === 'number' ? (
         <View style={styles.ratingRow}>
-          <Ionicons name="star" size={14} color={Colors.textMeta} />
+          <Ionicons name="star" size={14} color={Colors.textSecondary} />
           <Text style={styles.rating}>{doctor.rating.toFixed(1)}</Text>
         </View>
       ) : (
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   status: {
     fontSize: FontSize.xs,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textMeta,
+    color: Colors.textSecondary,
   },
   name: {
     fontSize: FontSize.md,
@@ -136,6 +136,6 @@ const styles = StyleSheet.create({
   price: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
 });

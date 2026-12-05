@@ -116,12 +116,12 @@ export const MainTabNavigator: React.FC = () => (
   <Tab.Navigator
     screenOptions={({ route }) => ({
       headerShown: false,
-      tabBarActiveTintColor: Colors.textLink,
-      tabBarInactiveTintColor: Colors.textSecondary,
+      tabBarActiveTintColor: Colors.tabActive,
+      tabBarInactiveTintColor: Colors.tabInactive,
       tabBarLabelStyle: { fontSize: FontSize.xs, fontWeight: '600' },
       tabBarStyle: {
         paddingTop: Spacing.xs,
-        backgroundColor: Colors.surface,
+        backgroundColor: Colors.card,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: Colors.border,
       },

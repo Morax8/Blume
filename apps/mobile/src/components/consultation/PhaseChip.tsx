@@ -17,8 +17,8 @@ export const PHASE_LABEL: Record<AppointmentPhase, string> = {
 };
 
 const PHASE_COLORS: Record<AppointmentPhase, { bg: string; fg: string }> = {
-  upcoming: { bg: Colors.surfaceMuted, fg: Colors.textLink },
-  active: { bg: Colors.primaryLight, fg: Colors.successText },
+  upcoming: { bg: Colors.surfaceMuted, fg: Colors.link },
+  active: { bg: Colors.accentSoft, fg: Colors.textOnAccentSoft },
   finished: { bg: Colors.surfaceMuted, fg: Colors.textSecondary },
   cancelled: { bg: Colors.errorLight, fg: Colors.error },
 };

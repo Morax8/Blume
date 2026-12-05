@@ -47,10 +47,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceMuted,
   },
   chipSelected: {
-    backgroundColor: Colors.successText,
+    backgroundColor: Colors.selected,
   },
   textSelected: {
-    color: Colors.white,
+    color: Colors.textOnSelected,
   },
   weekday: {
     fontSize: FontSize.xs,

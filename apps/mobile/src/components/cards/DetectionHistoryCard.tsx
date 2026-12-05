@@ -30,7 +30,7 @@ export const DetectionHistoryCard: React.FC<DetectionHistoryCardProps> = ({
         <Image source={{ uri: item.imageUrl }} style={styles.thumb} />
       ) : (
         <View style={[styles.thumb, styles.thumbPlaceholder]}>
-          <Ionicons name="body-outline" size={22} color={Colors.textMeta} />
+          <Ionicons name="body-outline" size={22} color={Colors.textSecondary} />
         </View>
       )}
 
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 11,
     fontFamily: FontFamily.medium,
-    color: Colors.textMeta,
+    color: Colors.textSecondary,
     marginTop: 4,
   },
   badge: {

@@ -17,7 +17,7 @@ interface HomeHeroCardProps {
 export const HomeHeroCard: React.FC<HomeHeroCardProps> = ({ onScan }) => (
   <View style={styles.card}>
     <View style={styles.leaf} pointerEvents="none">
-      <Ionicons name="leaf-outline" size={160} color={Colors.white} />
+      <Ionicons name="leaf-outline" size={160} color={Colors.textOnHero} />
     </View>
 
     <Text style={styles.title}>Cek kondisi kulitmu dengan AI</Text>
@@ -28,7 +28,7 @@ export const HomeHeroCard: React.FC<HomeHeroCardProps> = ({ onScan }) => (
     <Button title="Scan Sekarang" onPress={onScan} style={styles.button} />
 
     <View style={styles.noteRow}>
-      <Ionicons name="information-circle-outline" size={16} color={Colors.successLight} />
+      <Ionicons name="information-circle-outline" size={16} color={Colors.textOnHeroMuted} />
       <Text style={styles.note}>Skrining awal, bukan diagnosis</Text>
     </View>
   </View>
@@ -36,7 +36,7 @@ export const HomeHeroCard: React.FC<HomeHeroCardProps> = ({ onScan }) => (
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.successText,
+    backgroundColor: Colors.hero,
     borderRadius: 24,
     padding: Spacing.lg,
     overflow: 'hidden',
@@ -51,14 +51,14 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xl,
     lineHeight: 32,
     fontFamily: FontFamily.bold,
-    color: Colors.white,
+    color: Colors.textOnHero,
     maxWidth: 260,
   },
   subtitle: {
     fontSize: FontSize.sm,
     lineHeight: 20,
     fontFamily: FontFamily.regular,
-    color: Colors.successLight,
+    color: Colors.textOnHeroMuted,
     marginTop: Spacing.sm,
     maxWidth: 260,
   },
@@ -75,6 +75,6 @@ const styles = StyleSheet.create({
   note: {
     fontSize: FontSize.xs,
     fontFamily: FontFamily.medium,
-    color: Colors.successLight,
+    color: Colors.textOnHeroMuted,
   },
 });

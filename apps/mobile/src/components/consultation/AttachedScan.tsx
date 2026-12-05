@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
   percent: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
 });

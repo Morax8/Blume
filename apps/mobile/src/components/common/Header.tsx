@@ -47,7 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
             <Ionicons
               name="chevron-back"
               size={24}
-              color={isHero ? Colors.textOnHero : Colors.text}
+              color={isHero ? Colors.textOnBand : Colors.text}
             />
           </Pressable>
         ) : null}
@@ -68,12 +68,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingBottom: Spacing.sm,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Colors.border,
   },
   containerHero: {
-    backgroundColor: Colors.heroBackground,
+    backgroundColor: Colors.band,
     borderBottomWidth: 0,
   },
   side: {
@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   titleHero: {
-    color: Colors.textOnHero,
+    color: Colors.textOnBand,
   },
 });

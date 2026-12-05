@@ -40,7 +40,7 @@ export const HomeQuickActions: React.FC<HomeQuickActionsProps> = ({
           {row.map((item) => (
             <Card key={item.label} onPress={item.onPress} style={styles.card}>
               <View style={styles.iconWrap}>
-                <Ionicons name={item.icon} size={22} color={Colors.textLink} />
+                <Ionicons name={item.icon} size={22} color={Colors.link} />
               </View>
               <Text style={styles.label}>{item.label}</Text>
             </Card>
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Colors.accentLight,
+    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
