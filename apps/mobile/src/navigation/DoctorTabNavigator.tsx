@@ -11,10 +11,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ChatRoomScreen } from '../screens/consultation/ChatRoomScreen';
 import { DoctorAppointmentDetailScreen } from '../screens/doctor/DoctorAppointmentDetailScreen';
-import { DoctorChangePasswordScreen } from '../screens/doctor/DoctorChangePasswordScreen';
+import { DoctorAboutScreen } from '../screens/doctor/DoctorAboutScreen';
 import { DoctorChatListScreen } from '../screens/doctor/DoctorChatListScreen';
 import { DoctorEditProfileScreen } from '../screens/doctor/DoctorEditProfileScreen';
 import { DoctorPracticeScheduleScreen } from '../screens/doctor/DoctorPracticeScheduleScreen';
+import { DoctorHelpScreen } from '../screens/doctor/DoctorHelpScreen';
+import { DoctorPrivacyScreen } from '../screens/doctor/DoctorPrivacyScreen';
 import { DoctorProfileScreen } from '../screens/doctor/DoctorProfileScreen';
 import { DoctorScanDetailScreen } from '../screens/doctor/DoctorScanDetailScreen';
 import { DoctorScheduleScreen } from '../screens/doctor/DoctorScheduleScreen';
@@ -98,9 +100,11 @@ function ProfileStackNavigator(): React.JSX.Element {
         component={DoctorEditProfileScreen}
       />
       <ProfileStack.Screen
-        name="DoctorChangePassword"
-        component={DoctorChangePasswordScreen}
+        name="DoctorPrivacy"
+        component={DoctorPrivacyScreen}
       />
+      <ProfileStack.Screen name="DoctorHelp" component={DoctorHelpScreen} />
+      <ProfileStack.Screen name="DoctorAbout" component={DoctorAboutScreen} />
     </ProfileStack.Navigator>
   );
 }

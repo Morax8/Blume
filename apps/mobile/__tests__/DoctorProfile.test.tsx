@@ -89,15 +89,27 @@ test('Keluar meminta konfirmasi lalu logout', async () => {
   alert.mockRestore();
 });
 
-test('menu Edit profil dan Ganti password membuka layarnya', async () => {
+test('menu Profil: Edit profil, Privasi, Bantuan, Tentang membuka layarnya', async () => {
   const renderer = await renderProfile();
   const text = screenText(renderer);
-  expect(text).toContain('Edit profil');
-  expect(text).toContain('Ganti password');
+  for (const label of [
+    'Edit profil',
+    'Privasi & Keamanan',
+    'Bantuan',
+    'Tentang Blume',
+  ]) {
+    expect(text).toContain(label);
+  }
+  // Ganti password pindah ke dalam Privasi & Keamanan.
+  expect(text).not.toContain('Ganti password');
   await press(renderer, 'Edit profil');
   expect(navigate).toHaveBeenCalledWith('DoctorEditProfile');
-  await press(renderer, 'Ganti password');
-  expect(navigate).toHaveBeenCalledWith('DoctorChangePassword');
+  await press(renderer, 'Privasi & Keamanan');
+  expect(navigate).toHaveBeenCalledWith('DoctorPrivacy');
+  await press(renderer, 'Bantuan');
+  expect(navigate).toHaveBeenCalledWith('DoctorHelp');
+  await press(renderer, 'Tentang Blume');
+  expect(navigate).toHaveBeenCalledWith('DoctorAbout');
 });
 
 test('Jam praktik tidak lagi di menu Profil (pindah ke tab Jadwal)', async () => {

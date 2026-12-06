@@ -98,7 +98,9 @@ export type DoctorScheduleStackParamList = {
 export type DoctorProfileStackParamList = {
   DoctorProfile: undefined;
   DoctorEditProfile: undefined;
-  DoctorChangePassword: undefined;
+  DoctorPrivacy: undefined;
+  DoctorHelp: undefined;
+  DoctorAbout: undefined;
 };
 
 export type DoctorChatStackParamList = {

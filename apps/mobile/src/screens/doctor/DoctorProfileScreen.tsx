@@ -1,5 +1,5 @@
 /**
- * Profil dokter: identitas, saklar online, menu edit profil / jam praktik / ganti password, keluar.
+ * Profil dokter: identitas, saklar online, menu edit profil / privasi / bantuan / tentang, keluar.
  *
  * @format
  */
@@ -40,13 +40,19 @@ type Props = NativeStackScreenProps<
 const MENU: {
   label: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
-  route: 'DoctorEditProfile' | 'DoctorChangePassword';
+  route: 'DoctorEditProfile' | 'DoctorPrivacy' | 'DoctorHelp' | 'DoctorAbout';
 }[] = [
   { label: 'Edit profil', icon: 'create-outline', route: 'DoctorEditProfile' },
   {
-    label: 'Ganti password',
-    icon: 'key-outline',
-    route: 'DoctorChangePassword',
+    label: 'Privasi & Keamanan',
+    icon: 'shield-checkmark-outline',
+    route: 'DoctorPrivacy',
+  },
+  { label: 'Bantuan', icon: 'help-circle-outline', route: 'DoctorHelp' },
+  {
+    label: 'Tentang Blume',
+    icon: 'information-circle-outline',
+    route: 'DoctorAbout',
   },
 ];
 
