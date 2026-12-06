@@ -149,7 +149,7 @@ test('percakapan tanpa pesan diurutkan paling bawah', async () => {
       lastMessage: null,
       lastMessageAt: null,
       appointmentId: 'a9',
-      phase: 'finished',
+      phase: 'upcoming',
     },
     ...ROOMS.map(r => ({ ...r, phase: 'finished' })),
   ]);
@@ -159,4 +159,67 @@ test('percakapan tanpa pesan diurutkan paling bawah', async () => {
   expect(text.indexOf('Budi Santoso')).toBeGreaterThan(
     text.indexOf('Citra Ayu'),
   );
+});
+
+describe('arsip otomatis', () => {
+  const daysAgo = (d: number): string =>
+    new Date(Date.now() - d * 86400000).toISOString();
+  const room = (
+    id: string,
+    name: string,
+    phase: string | null,
+    lastMessageAt: string | null,
+  ) => ({
+    roomId: id,
+    patient: { id: `p-${id}`, name },
+    lastMessage: lastMessageAt ? `pesan ${name}` : null,
+    lastMessageAt,
+    appointmentId: `a-${id}`,
+    phase,
+  });
+
+  test('sepi lebih dari 7 hari masuk Arsip yang tertutup, bisa dibuka', async () => {
+    listRooms.mockResolvedValue([
+      room('r1', 'Baru', 'finished', daysAgo(2)),
+      room('r2', 'Lawas', 'finished', daysAgo(9)),
+    ]);
+    const { renderer } = await renderList();
+    let text = screenText(renderer);
+    expect(text).toContain('Baru');
+    expect(text).not.toContain('Lawas');
+    expect(text).toContain('Arsip');
+    await press(renderer, 'Arsip');
+    text = screenText(renderer);
+    expect(text).toContain('Lawas');
+    expect(text.indexOf('Lawas')).toBeGreaterThan(text.indexOf('Baru'));
+  });
+
+  test('ruang tanpa pesan diarsipkan, kecuali sesi belum mulai atau berlangsung', async () => {
+    listRooms.mockResolvedValue([
+      room('r1', 'KosongSelesai', 'finished', null),
+      room('r2', 'KosongAkan', 'upcoming', null),
+      room('r3', 'LawasAktif', 'active', daysAgo(30)),
+    ]);
+    const { renderer } = await renderList();
+    const text = screenText(renderer);
+    expect(text).not.toContain('KosongSelesai');
+    expect(text).toContain('KosongAkan');
+    expect(text).toContain('LawasAktif');
+  });
+
+  test('tanpa arsip, baris Arsip tidak tampil', async () => {
+    listRooms.mockResolvedValue([room('r1', 'Baru', 'finished', daysAgo(1))]);
+    const { renderer } = await renderList();
+    expect(screenText(renderer)).not.toContain('Arsip');
+  });
+
+  test('pencarian ikut menampilkan hasil dari arsip', async () => {
+    listRooms.mockResolvedValue([
+      room('r1', 'Baru', 'finished', daysAgo(1)),
+      room('r2', 'Lawas', 'finished', daysAgo(20)),
+    ]);
+    const { renderer } = await renderList();
+    await changeText(renderer, 'chat-search', 'lawas');
+    expect(screenText(renderer)).toContain('Lawas');
+  });
 });

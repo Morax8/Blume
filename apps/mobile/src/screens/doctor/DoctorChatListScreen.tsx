@@ -38,11 +38,29 @@ const lastAt = (r: DoctorRoom): number =>
 const byLatest = (a: DoctorRoom, b: DoctorRoom): number =>
   lastAt(b) - lastAt(a);
 
+const ARCHIVE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Percakapan yang tidak lagi perlu di daftar utama: sesi tidak berlangsung dan
+ * sepi lebih dari 7 hari, atau tidak pernah ada pesan (kecuali sesinya belum
+ * mulai). Dihitung ulang tiap render, jadi pesan/sesi baru memunculkannya lagi.
+ */
+function isArchived(r: DoctorRoom, now: number): boolean {
+  if (r.phase === 'active') {
+    return false;
+  }
+  if (!r.lastMessageAt) {
+    return r.phase !== 'upcoming';
+  }
+  return now - lastAt(r) > ARCHIVE_AFTER_MS;
+}
+
 export const DoctorChatListScreen: React.FC<Props> = ({ navigation }) => {
   const [rooms, setRooms] = useState<DoctorRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   // Dimuat ulang tiap kali tab dibuka: booking acuan bisa berubah seiring waktu.
   useFocusEffect(
@@ -72,16 +90,20 @@ export const DoctorChatListScreen: React.FC<Props> = ({ navigation }) => {
     }, []),
   );
 
-  const { active, others } = useMemo(() => {
+  const { active, others, archived } = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const now = Date.now();
     const shown = rooms
       .filter(r => !q || r.patient.name.toLowerCase().includes(q))
       .sort(byLatest);
     return {
       active: shown.filter(r => r.phase === 'active'),
-      others: shown.filter(r => r.phase !== 'active'),
+      others: shown.filter(r => r.phase !== 'active' && !isArchived(r, now)),
+      archived: shown.filter(r => isArchived(r, now)),
     };
   }, [rooms, query]);
+  // Saat mencari, hasil arsip langsung ditampilkan agar pasien lama mudah ketemu.
+  const showArchive = archiveOpen || query.trim().length > 0;
 
   const open = (room: DoctorRoom): void => {
     if (room.appointmentId) {
@@ -161,7 +183,7 @@ export const DoctorChatListScreen: React.FC<Props> = ({ navigation }) => {
     !loading &&
     !error &&
     rooms.length > 0 &&
-    active.length + others.length === 0;
+    active.length + others.length + archived.length === 0;
 
   return (
     <SubScreen title="Chat Pasien">
@@ -225,6 +247,33 @@ export const DoctorChatListScreen: React.FC<Props> = ({ navigation }) => {
             active.length > 0 ? 'Percakapan lain' : 'Semua percakapan',
             others,
           )}
+          {archived.length > 0 ? (
+            <View style={styles.section}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showArchive }}
+                onPress={() => setArchiveOpen(o => !o)}
+                style={styles.sectionHead}
+              >
+                <Ionicons
+                  name="archive-outline"
+                  size={16}
+                  color={Colors.textSecondary}
+                />
+                <Text style={styles.sectionTitle}>Arsip</Text>
+                <Text style={styles.sectionCount}>{archived.length}</Text>
+                <View style={styles.spacer} />
+                <Ionicons
+                  name={showArchive ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={Colors.textSecondary}
+                />
+              </Pressable>
+              {showArchive ? (
+                <View style={styles.group}>{archived.map(renderRow)}</View>
+              ) : null}
+            </View>
+          ) : null}
         </>
       ) : null}
     </SubScreen>
@@ -268,6 +317,9 @@ const styles = StyleSheet.create({
     fontSize: FontSize.xs,
     fontFamily: FontFamily.semiBold,
     color: Colors.textSecondary,
+  },
+  spacer: {
+    flex: 1,
   },
   liveDot: {
     width: 8,
