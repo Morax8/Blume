@@ -212,10 +212,12 @@ class PracticeScheduleOut(BaseModel):
 
 
 class DoctorMePayload(BaseModel):
-    """PATCH /api/doctor/me: hanya field yang dikirim yang diubah."""
+    """PATCH /api/doctor/me: hanya field yang dikirim yang diubah.
+
+    Tarif tidak termasuk: dikelola admin (field `price` dari klien diabaikan).
+    """
 
     isOnline: Optional[bool] = None
-    price: Optional[int] = Field(default=None, ge=0)
     hospital: Optional[str] = Field(default=None, max_length=190)
     bio: Optional[str] = Field(default=None, max_length=300)
 

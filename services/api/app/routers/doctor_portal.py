@@ -306,16 +306,14 @@ def update_me(
     db: Session = Depends(get_db),
     current: CurrentDoctor = Depends(get_current_doctor),
 ):
-    """Ubah status online, tarif, rumah sakit, atau bio; field yang tidak dikirim tetap.
+    """Ubah status online, rumah sakit, atau bio; field yang tidak dikirim tetap.
 
-    Nama dan rating tidak bisa diubah sendiri.
+    Nama, rating, dan tarif tidak bisa diubah sendiri.
     """
     _, doctor = current
     fields = payload.model_dump(exclude_unset=True)
     if fields.get("isOnline") is not None:
         doctor.is_online = fields["isOnline"]
-    if fields.get("price") is not None:
-        doctor.price = fields["price"]
     if "hospital" in fields:
         doctor.hospital = (fields["hospital"] or "").strip() or None
     if "bio" in fields:

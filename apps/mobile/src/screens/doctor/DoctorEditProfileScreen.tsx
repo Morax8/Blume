@@ -1,5 +1,5 @@
 /**
- * Edit profil dokter: foto, tarif, rumah sakit, dan bio (dilihat pasien).
+ * Edit profil dokter: foto, rumah sakit, dan bio (dilihat pasien). Tarif dikelola admin.
  * Nama dan rating tidak bisa diubah sendiri.
  *
  * @format
@@ -14,7 +14,10 @@ import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { SubScreen } from '../../components/common/SubScreen';
-import { doctorPortalService, type DoctorMePayload } from '../../services/doctorPortalService';
+import {
+  doctorPortalService,
+  type DoctorMePayload,
+} from '../../services/doctorPortalService';
 import { doctorService } from '../../services/doctorService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pesanError } from '../../utils/apiError';
@@ -27,10 +30,9 @@ const BIO_MAX = 300;
 export const DoctorEditProfileScreen: React.FC<
   NativeStackScreenProps<DoctorProfileStackParamList, 'DoctorEditProfile'>
 > = ({ navigation }) => {
-  const user = useAuthStore((state) => state.user);
-  const setUser = useAuthStore((state) => state.setUser);
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
   const [doctor, setDoctor] = useState<Doctor | null>(null);
-  const [price, setPrice] = useState('');
   const [hospital, setHospital] = useState('');
   const [bio, setBio] = useState('');
   const [pickedUri, setPickedUri] = useState<string | null>(null);
@@ -44,15 +46,14 @@ export const DoctorEditProfileScreen: React.FC<
     let cancelled = false;
     doctorService
       .getDoctorById(user.doctorId)
-      .then((data) => {
+      .then(data => {
         if (!cancelled) {
           setDoctor(data);
-          setPrice(typeof data.price === 'number' ? String(data.price) : '');
           setHospital(data.hospital ?? '');
           setBio(data.bio ?? '');
         }
       })
-      .catch((err) => {
+      .catch(err => {
         if (!cancelled) {
           setError(pesanError(err));
         }
@@ -69,10 +70,6 @@ export const DoctorEditProfileScreen: React.FC<
       return {};
     }
     const payload: DoctorMePayload = {};
-    const initialPrice = typeof doctor.price === 'number' ? String(doctor.price) : '';
-    if (price.trim() !== initialPrice) {
-      payload.price = Number(price.trim());
-    }
     if (hospital.trim() !== (doctor.hospital ?? '')) {
       payload.hospital = hospital.trim();
     }
@@ -86,7 +83,11 @@ export const DoctorEditProfileScreen: React.FC<
   const changed = Object.keys(payload).length > 0 || pickedUri !== null;
 
   const handlePickPhoto = async (): Promise<void> => {
-    const result = await launchImageLibrary({ mediaType: 'photo', quality: 0.9, selectionLimit: 1 });
+    const result = await launchImageLibrary({
+      mediaType: 'photo',
+      quality: 0.9,
+      selectionLimit: 1,
+    });
     const uri = result.assets?.[0]?.uri;
     if (!result.didCancel && uri) {
       setPickedUri(uri);
@@ -94,10 +95,6 @@ export const DoctorEditProfileScreen: React.FC<
   };
 
   const handleSave = async (): Promise<void> => {
-    if ('price' in payload && !/^\d+$/.test(price.trim())) {
-      setError('Tarif harus berupa angka');
-      return;
-    }
     setError(null);
     setSaving(true);
     try {
@@ -144,13 +141,6 @@ export const DoctorEditProfileScreen: React.FC<
         <Text style={styles.name}>{doctor?.name ?? user?.name}</Text>
       </View>
 
-      <Input
-        testID="doctor-price"
-        label="Tarif konsultasi (Rp)"
-        value={price}
-        onChangeText={setPrice}
-        keyboardType="number-pad"
-      />
       <Input
         testID="doctor-hospital"
         label="Rumah sakit / klinik"

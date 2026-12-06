@@ -19,7 +19,6 @@ import type { DetectionResult } from '../types/detection';
 
 export type DoctorMePayload = Partial<{
   isOnline: boolean;
-  price: number;
   hospital: string;
   bio: string;
 }>;

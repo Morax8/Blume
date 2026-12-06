@@ -929,13 +929,12 @@ def main() -> int:
             r = c.patch("/api/doctor/me", headers=HD, json={"bio": "Fokus jerawat", "price": 120000, "hospital": "RS Uji"})
             b = r.json() if r.status_code == 200 else {}
             cek("PATCH bio/tarif/RS 200", r.status_code == 200, str(r.status_code))
-            cek("response memuat ketiganya", b.get("bio") == "Fokus jerawat" and b.get("price") == 120000 and b.get("hospital") == "RS Uji", str(b))
+            cek("bio dan RS berubah", b.get("bio") == "Fokus jerawat" and b.get("hospital") == "RS Uji", str(b))
+            cek("tarif dari dokter diabaikan (tetap seperti semula)", b.get("price") == asli30.get("price"), f"{b.get('price')} vs {asli30.get('price')}")
             HP30, _, _ = user_baru("Pasien Bio")
             cek("pasien melihat bio", c.get(f"/api/doctors/{anindya_id}", headers=HP30).json().get("bio") == "Fokus jerawat")
             r = c.patch("/api/doctor/me", headers=HD, json={"bio": "x" * 301})
             cek("bio 301 karakter -> 422", r.status_code == 422, str(r.status_code))
-            r = c.patch("/api/doctor/me", headers=HD, json={"price": -1})
-            cek("price negatif -> 422", r.status_code == 422, str(r.status_code))
             r = c.patch("/api/doctor/me", headers=HD, json={"isOnline": False})
             cek("PATCH isOnline saja tidak mengubah bio", r.json().get("bio") == "Fokus jerawat" and r.json().get("isOnline") is False, str(r.json()))
             c.patch("/api/doctor/me", headers=HD, json={"isOnline": True})
@@ -952,7 +951,7 @@ def main() -> int:
             cek("profil dokter", False, f"{type(exc).__name__}: {exc}")
         finally:
             c.patch("/api/doctor/me", headers=HD, json={
-                "bio": asli30.get("bio") or "", "price": asli30.get("price") or 0, "hospital": asli30.get("hospital") or "",
+                "bio": asli30.get("bio") or "", "hospital": asli30.get("hospital") or "",
             })
 
         # ── perbaikan kecil portal dokter ──

@@ -8,7 +8,13 @@ import { DoctorEditProfileScreen } from '../src/screens/doctor/DoctorEditProfile
 import { doctorPortalService } from '../src/services/doctorPortalService';
 import { doctorService } from '../src/services/doctorService';
 import { useAuthStore } from '../src/store/useAuthStore';
-import { changeText, isDisabled, press, render, screenText } from '../test-utils/rendererUtils';
+import {
+  changeText,
+  isDisabled,
+  press,
+  render,
+  screenText,
+} from '../test-utils/rendererUtils';
 
 jest.mock('../src/services/doctorPortalService', () => ({
   doctorPortalService: { updateMe: jest.fn(), uploadAvatar: jest.fn() },
@@ -24,9 +30,10 @@ const picker = launchImageLibrary as jest.Mock;
 
 async function renderScreen() {
   const goBack = jest.fn();
-  const props = { navigation: { goBack }, route: {} } as unknown as React.ComponentProps<
-    typeof DoctorEditProfileScreen
-  >;
+  const props = {
+    navigation: { goBack },
+    route: {},
+  } as unknown as React.ComponentProps<typeof DoctorEditProfileScreen>;
   const renderer = await render(<DoctorEditProfileScreen {...props} />);
   return { renderer, goBack };
 }
@@ -36,7 +43,13 @@ beforeEach(() => {
   useAuthStore.setState({
     token: 't',
     isAuthenticated: true,
-    user: { id: 'u1', name: 'dr. Anindya', email: 'anindya@blume.id', role: 'doctor', doctorId: 'dr1' },
+    user: {
+      id: 'u1',
+      name: 'dr. Anindya',
+      email: 'anindya@blume.id',
+      role: 'doctor',
+      doctorId: 'dr1',
+    },
   });
   getDoctorById.mockResolvedValue({
     id: 'dr1',
@@ -54,8 +67,13 @@ test('nilai awal diisi dari profil dokter', async () => {
   const { renderer } = await renderScreen();
   expect(getDoctorById).toHaveBeenCalledWith('dr1');
   const value = (id: string) =>
-    renderer.root.find((n) => n.props.testID === id && n.props.onChangeText).props.value;
-  expect(value('doctor-price')).toBe('150000');
+    renderer.root.find(n => n.props.testID === id && n.props.onChangeText).props
+      .value;
+  // Tarif dikelola admin: tidak ada kolom tarif di Edit profil dokter.
+  expect(
+    renderer.root.findAll(n => n.props.testID === 'doctor-price'),
+  ).toHaveLength(0);
+  expect(screenText(renderer)).not.toContain('Tarif');
   expect(value('doctor-hospital')).toBe('RS Cipto');
   expect(value('doctor-bio')).toBe('Fokus jerawat');
   expect(screenText(renderer)).toContain('13/300');
@@ -68,22 +86,13 @@ test('bio lebih dari 300 karakter: pesan tampil dan Simpan nonaktif', async () =
   expect(isDisabled(renderer, 'Simpan')).toBe(true);
 });
 
-test('Simpan mengirim field yang berubah, tarif sebagai angka', async () => {
+test('Simpan hanya mengirim field yang berubah (tanpa tarif)', async () => {
   const { renderer, goBack } = await renderScreen();
-  await changeText(renderer, 'doctor-price', '120000');
   await changeText(renderer, 'doctor-bio', 'Fokus eksim');
   await press(renderer, 'Simpan');
-  expect(updateMe).toHaveBeenCalledWith({ price: 120000, bio: 'Fokus eksim' });
+  expect(updateMe).toHaveBeenCalledWith({ bio: 'Fokus eksim' });
   expect(uploadAvatar).not.toHaveBeenCalled();
   expect(goBack).toHaveBeenCalled();
-});
-
-test('tarif bukan angka: pesan tampil dan API tidak dipanggil', async () => {
-  const { renderer } = await renderScreen();
-  await changeText(renderer, 'doctor-price', '12a');
-  await press(renderer, 'Simpan');
-  expect(screenText(renderer)).toContain('Tarif harus berupa angka');
-  expect(updateMe).not.toHaveBeenCalled();
 });
 
 test('foto baru diunggah lewat uploadAvatar', async () => {
