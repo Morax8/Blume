@@ -68,9 +68,21 @@ Endpoint bertanda 🔒 butuh header `Authorization: Bearer <token>`.
 | 8  | GET    | `/api/detection/history` 🔒 | Riwayat deteksi user (terbaru dulu)               |
 | 9  | GET    | `/api/detection/{id}` 🔒    | Detail satu hasil deteksi                         |
 | 10 | DELETE | `/api/detection/{id}` 🔒    | Hapus deteksi + file gambar → `{success: true}`   |
-| 11 | POST   | `/api/chat/rooms` 🔒        | Buat/ambil room `{doctorId}` → `ChatRoomOut`      |
+| 11 | POST   | `/api/chat/rooms` 🔒        | Buat/ambil room `{doctorId}` → `ChatRoomOut` (403 bila belum booking) |
 | 12 | GET    | `/api/chat/{roomId}/messages` 🔒 | Riwayat pesan (urut naik, `isMine`)         |
 | 13 | GET    | `/health`                   | Status server, model, database                    |
+| 14 | POST   | `/api/auth/change-password` 🔒 | `{currentPassword, newPassword}` → `{success: true}` |
+| 15 | POST   | `/api/auth/avatar` 🔒       | Upload foto profil (multipart `image`) → `UserOut` |
+| 16 | DELETE | `/api/auth/account` 🔒      | Body `{password}` → hapus akun + scan + avatar + chat |
+| 17 | DELETE | `/api/detection` 🔒         | Hapus semua riwayat scan user + file gambar       |
+| 18 | GET    | `/api/doctors/{id}/slots?date=YYYY-MM-DD` 🔒 | Slot 30 menit (09:00–16:30 WIB), hari ini..+6 → `[{startsAt, available}]` |
+| 19 | POST   | `/api/appointments` 🔒      | Booking `{doctorId, startsAt, note?}` → `AppointmentOut` (409 slot terisi) |
+| 20 | GET    | `/api/appointments` 🔒      | Booking milik user (urut waktu), tiap item membawa `phase` |
+| 21 | GET    | `/api/appointments/{id}` 🔒 | Satu booking milik user                           |
+| 22 | DELETE | `/api/appointments/{id}` 🔒 | Batalkan booking yang belum mulai                 |
+
+`phase` (dihitung server): `upcoming` | `active` | `finished` | `cancelled`.
+Chat hanya bisa dikirim saat fase `active` (sesi 30 menit sejak jam booking).
 
 Dokumen interaktif: <http://localhost:3000/docs> (hanya FastAPI; Socket.io
 tidak muncul di Swagger).
@@ -85,9 +97,9 @@ Event:
 
 | Event           | Arah          | Data                                          |
 | --------------- | ------------- | --------------------------------------------- |
-| `joinRoom`      | client→server | `{roomId}`                                    |
+| `joinRoom`      | client→server | `{roomId}` (hanya pemilik room)               |
 | `leaveRoom`     | client→server | `{roomId}`                                    |
-| `sendMessage`   | client→server | `{roomId, content}`                           |
+| `sendMessage`   | client→server | `{roomId, content}` (hanya saat sesi `active`, ≤ 2000 karakter) |
 | `receiveMessage`| server→client | `{id, roomId, senderId, content, createdAt, status}` |
 
 ### Cara test socket
@@ -114,11 +126,16 @@ def on_receive(data):
 
 sio.connect("http://localhost:3000", auth={"token": TOKEN})
 room_id = "<roomId dari POST /api/chat/rooms>"
-sio.emit("joinRoom", {"roomId": room_id})
-sio.emit("sendMessage", {"roomId": room_id, "content": "Halo dokter!"})
+print(sio.call("joinRoom", {"roomId": room_id}))
+print(sio.call("sendMessage", {"roomId": room_id, "content": "Halo dokter!"}))
 sio.sleep(2)
 sio.disconnect()
 ```
+
+Ketiga event client→server membalas **ack** `{ok: true}` atau
+`{ok: false, error}` dengan `error` ∈ `room_tidak_valid`,
+`sesi_belum_dibuka_atau_selesai`, `pesan_terlalu_panjang`, `pesan_kosong`
+(pesan yang ditolak tidak disimpan; pakai `sio.call(...)` untuk membacanya).
 
 Pesan yang dikirim akan dibroadcast balik sebagai `receiveMessage` ke
 semua anggota room (termasuk pengirim), dan tersimpan di database
