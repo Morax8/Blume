@@ -28,8 +28,10 @@ except ImportError:
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     from app import booking as bk
+    from app.database import SessionLocal
 except Exception:  # noqa: BLE001
     bk = None
+    SessionLocal = None
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "").rstrip("/")
 lolos = gagal = 0
@@ -58,21 +60,26 @@ def foto() -> bytes:
     return buf.getvalue()
 
 
-def cari_slot():
+def cari_slot(doctor_id: str):
     """Slot praktik valid berikutnya, memakai aturan booking backend sendiri.
 
     Dipakai karena chat dijaga booking: room butuh booking, dan pesan hanya
-    bisa dikirim selama sesi berlangsung.
+    bisa dikirim selama sesi berlangsung. Sejak portal dokter, validitas slot
+    juga bergantung pada jadwal dan tanggal tutup dokter.
     """
-    if bk is None:
+    if bk is None or SessionLocal is None:
         return None
-    now = bk.now_utc()
-    for hari in range(7):
-        day = bk.today_wib(now) + timedelta(days=hari)
-        for slot in bk.wib_day_slots(day):
-            if bk.slot_error(slot, now) is None:
-                return slot
-    return None
+    db = SessionLocal()
+    try:
+        now = bk.now_utc()
+        for hari in range(7):
+            day = bk.today_wib(now) + timedelta(days=hari)
+            for slot in bk.doctor_day_slots(db, doctor_id, day):
+                if bk.slot_error(db, doctor_id, slot, now) is None:
+                    return slot
+        return None
+    finally:
+        db.close()
 
 
 def main() -> int:
@@ -158,7 +165,7 @@ def main() -> int:
             cek("socketio terinstall", False, "pip install python-socketio")
         elif docs:
             doctor_id = docs[0]["id"]
-            slot = cari_slot()
+            slot = cari_slot(doctor_id)
             cek("slot praktik ditemukan", slot is not None, str(slot))
 
             appt_id = None
