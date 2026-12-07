@@ -195,7 +195,7 @@ export const OtpScreen: React.FC<Props> = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.band,
   },
   scrollContent: {
     flexGrow: 1,
@@ -207,18 +207,18 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: FontSize.xxl,
     fontFamily: FontFamily.extraBold,
-    color: Colors.textOnHero,
+    color: Colors.textOnBand,
   },
   brandTagline: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.regular,
-    color: Colors.textOnHero,
+    color: Colors.textOnBand,
     marginTop: Spacing.xs,
   },
   sheet: {
     flexGrow: 1,
     minHeight: 677,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     marginTop: -BorderRadius.sheet,
@@ -247,9 +247,9 @@ const styles = StyleSheet.create({
     width: 48,
     height: 56,
     borderWidth: 1.5,
-    borderColor: Colors.borderInput,
+    borderColor: Colors.inputBorder,
     borderRadius: BorderRadius.md,
-    backgroundColor: Colors.offWhite,
+    backgroundColor: Colors.card,
     fontSize: FontSize.lg,
     fontFamily: FontFamily.semiBold,
     color: Colors.text,
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   },
   otpBoxFocused: {
     borderWidth: 2,
-    borderColor: Colors.primary,
+    borderColor: Colors.selected,
   },
   submitButton: {
     marginTop: Spacing.sm,
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   link: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.bold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   linkDisabled: {
     color: Colors.textPlaceholder,

@@ -49,7 +49,7 @@ export const Card: React.FC<CardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: Colors.surface,
+    backgroundColor: Colors.card,
     padding: Spacing.md,
     ...Shadows.card,
   },

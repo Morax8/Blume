@@ -32,6 +32,7 @@ import {
 } from '../../store/notificationPrefs';
 import { useAuthStore } from '../../store/useAuthStore';
 import { computeScanStats, type ScanStats } from '../../utils/scanStats';
+import { BandScreen } from '../../components/common/BandScreen';
 import {
   APP_VERSION,
   Colors,
@@ -171,15 +172,8 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Judul di atas latar hijau */}
-      <View style={styles.titleWrap}>
-        <Text style={styles.title}>Profil</Text>
-      </View>
-
-      {/* Sheet putih: identitas + menu + logout */}
+    <BandScreen level="root" title="Profil">
       <ScrollView
-        style={styles.sheet}
         contentContainerStyle={[
           styles.sheetContent,
           { paddingBottom: insets.bottom + Spacing.xl },
@@ -216,7 +210,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
                 <View key={item.label}>
                   <Pressable style={styles.menuRow} onPress={item.onPress}>
                     <View style={styles.menuIcon}>
-                      <Ionicons name={item.icon} size={18} color={Colors.successText} />
+                      <Ionicons name={item.icon} size={18} color={Colors.link} />
                     </View>
                     <View style={styles.menuText}>
                       <Text style={styles.menuLabel}>{item.label}</Text>
@@ -227,7 +221,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
                         testID={item.toggle.testID}
                         value={item.toggle.value}
                         onValueChange={item.toggle.onChange}
-                        trackColor={{ false: Colors.border, true: Colors.successText }}
+                        trackColor={{ false: Colors.border, true: Colors.selected }}
                         thumbColor={Colors.white}
                       />
                     ) : (
@@ -252,35 +246,11 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
         <Text style={styles.versionText}>Blume v{APP_VERSION}</Text>
       </ScrollView>
-    </View>
+    </BandScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  titleWrap: {
-    position: 'absolute',
-    top: 45,
-    left: 31,
-    right: 31,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontFamily: FontFamily.semiBold,
-    letterSpacing: -0.5,
-    color: Colors.text,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.sheet,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
-  },
   sheetContent: {
     paddingHorizontal: 24,
     paddingVertical: 24,
@@ -295,7 +265,7 @@ const styles = StyleSheet.create({
     padding: 4,
     borderRadius: 60,
     borderWidth: 3,
-    borderColor: Colors.primaryLight,
+    borderColor: Colors.brand,
   },
   avatar: {
     width: 96,
@@ -382,7 +352,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: Colors.borderDivider,
+    backgroundColor: Colors.divider,
   },
   logoutButton: {
     flexDirection: 'row',

@@ -5,7 +5,7 @@
  */
 
 import api from './api';
-import type { Appointment, Slot } from '../types/user';
+import type { Appointment, ConsultationNote, Slot } from '../types/user';
 
 export const appointmentService = {
   /** GET /doctors/:id/slots?date=YYYY-MM-DD (tanggal WIB). */
@@ -21,6 +21,8 @@ export const appointmentService = {
     doctorId: string;
     startsAt: string;
     note?: string;
+    /** Scan milik pasien yang dilampirkan (opsional). */
+    detectionId?: string;
   }): Promise<Appointment> {
     const { data } = await api.post<Appointment>('/appointments', payload);
     return data;
@@ -35,6 +37,12 @@ export const appointmentService = {
   /** GET /appointments/:id */
   async get(id: string): Promise<Appointment> {
     const { data } = await api.get<Appointment>(`/appointments/${id}`);
+    return data;
+  },
+
+  /** GET /appointments/:id/note -> catatan dokter yang sudah dikirim (404 bila belum). */
+  async getNote(id: string): Promise<ConsultationNote> {
+    const { data } = await api.get<ConsultationNote>(`/appointments/${id}/note`);
     return data;
   },
 

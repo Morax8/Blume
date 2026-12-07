@@ -15,15 +15,15 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from .. import schemas
 from ..config import settings
 from ..database import get_db
-from ..deps import get_current_user, public_base_url
+from ..deps import get_current_patient, public_base_url
 from ..ml.inference import predictor
-from ..models import Detection, User
+from ..models import Appointment, Detection, User
 from ..schemas import DetectionHistoryItem, DetectionResult
 
 logger = logging.getLogger("blume.detection")
@@ -93,7 +93,7 @@ def create_detection(
     request: Request,
     image: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Upload foto kulit -> prediksi ML -> simpan hasil -> DetectionResult."""
     # 1. Validasi tipe file: harus image/*
@@ -146,6 +146,16 @@ def create_detection(
     return to_detection_result(row, public_base_url(request))
 
 
+def _detach_from_appointments(db: Session, detection_ids: list[str]) -> None:
+    """Kosongkan lampiran booking yang menunjuk scan yang akan dihapus."""
+    if detection_ids:
+        db.execute(
+            update(Appointment)
+            .where(Appointment.detection_id.in_(detection_ids))
+            .values(detection_id=None)
+        )
+
+
 def _unlink_images(names: list[str]) -> None:
     """Hapus file gambar dari UPLOAD_DIR; kegagalan hanya di-log (DB sudah bersih)."""
     for name in names:
@@ -158,11 +168,12 @@ def _unlink_images(names: list[str]) -> None:
 @router.delete("")
 def delete_all_detections(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Hapus semua hasil deteksi milik user + file gambarnya."""
     rows = db.scalars(select(Detection).where(Detection.user_id == current_user.id)).all()
     names = [Path(r.image_path).name for r in rows]
+    _detach_from_appointments(db, [r.id for r in rows])
     for r in rows:
         db.delete(r)
     db.commit()
@@ -174,7 +185,7 @@ def delete_all_detections(
 def list_history(
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Riwayat deteksi milik user sendiri, terbaru dulu."""
     rows = db.scalars(
@@ -191,7 +202,7 @@ def get_detection(
     detection_id: str,
     request: Request,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Detail satu hasil deteksi (hanya milik user sendiri)."""
     row = _get_owned(detection_id, current_user, db)
@@ -202,13 +213,14 @@ def get_detection(
 def delete_detection(
     detection_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Hapus satu hasil deteksi + file gambarnya dari disk."""
     row = _get_owned(detection_id, current_user, db)
 
     # Ambil nama file SEBELUM delete (atribut ORM expired setelah commit)
     image_path = Path(row.image_path).name
+    _detach_from_appointments(db, [row.id])
     db.delete(row)
     db.commit()
 

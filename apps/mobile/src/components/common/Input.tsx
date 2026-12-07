@@ -37,7 +37,7 @@ export const Input: React.FC<InputProps> = ({
     {label ? <Text style={styles.label}>{label}</Text> : null}
     <TextInput
       style={[styles.input, error ? styles.inputError : null, style]}
-      placeholderTextColor="rgba(0, 0, 0, 0.4)"
+      placeholderTextColor={Colors.textPlaceholder}
       {...rest}
     />
     {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -58,13 +58,13 @@ const styles = StyleSheet.create({
     // Figma: fill off-white, border rose, pill radius 50.
     height: 50,
     borderWidth: 1,
-    borderColor: Colors.borderInput,
+    borderColor: Colors.inputBorder,
     borderRadius: 50,
-    backgroundColor: Colors.offWhite,
+    backgroundColor: Colors.card,
     paddingHorizontal: 15,
     fontSize: 18,
     fontFamily: FontFamily.regular,
-    color: Colors.textOnPrimary,
+    color: Colors.text,
   },
   inputError: {
     borderColor: Colors.error,

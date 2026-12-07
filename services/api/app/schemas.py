@@ -7,7 +7,7 @@ TypeScript di aplikasi React Native (lihat src/types/*.ts).
 @format
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from pydantic import BaseModel, EmailStr, Field
@@ -59,6 +59,9 @@ class UserOut(BaseModel):
     avatarUrl: Optional[str] = None
     phone: Optional[str] = None
     createdAt: Optional[str] = None
+    role: str = "patient"
+    # Id profil dokter (tabel doctors) untuk akun dokter; null untuk pasien.
+    doctorId: Optional[str] = None
 
 
 class AuthResponse(BaseModel):
@@ -79,6 +82,7 @@ class DoctorOut(BaseModel):
     rating: Optional[float] = None
     isOnline: Optional[bool] = None
     price: Optional[int] = None
+    bio: Optional[str] = None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -89,10 +93,21 @@ class SlotOut(BaseModel):
     available: bool
 
 
+class DetectionBrief(BaseModel):
+    """Ringkasan scan yang dilampirkan ke booking."""
+
+    id: str
+    diseaseName: str
+    confidence: float
+    imageUrl: str
+
+
 class AppointmentCreate(BaseModel):
     doctorId: str
     startsAt: datetime
     note: Optional[str] = Field(default=None, max_length=500)
+    # Scan milik pasien yang dilampirkan (opsional).
+    detectionId: Optional[str] = None
 
 
 class AppointmentOut(BaseModel):
@@ -105,6 +120,106 @@ class AppointmentOut(BaseModel):
     status: str
     phase: str
     serverNow: str
+    detection: Optional[DetectionBrief] = None
+    # True bila dokter sudah mengirim catatan konsultasi.
+    hasNote: bool = False
+
+
+# ─────────────────────────────────────────────────────────────
+# Catatan konsultasi
+# ─────────────────────────────────────────────────────────────
+class NoteIn(BaseModel):
+    """Field yang dikirim saja yang diubah."""
+
+    subjective: Optional[str] = Field(default=None, max_length=2000)
+    objective: Optional[str] = Field(default=None, max_length=2000)
+    assessment: Optional[str] = Field(default=None, max_length=2000)
+    plan: Optional[str] = Field(default=None, max_length=2000)
+    advice: Optional[str] = Field(default=None, max_length=2000)
+
+
+class NotificationOut(BaseModel):
+    id: str
+    kind: str  # booking_new | booking_cancelled | message | note_published | session_soon
+    title: str
+    body: str
+    targetType: Optional[str] = None  # 'appointment' | 'room'
+    targetId: Optional[str] = None
+    read: bool
+    createdAt: str
+
+
+class NoteOut(BaseModel):
+    subjective: Optional[str] = None
+    objective: Optional[str] = None
+    assessment: Optional[str] = None
+    plan: Optional[str] = None
+    advice: Optional[str] = None
+    status: str  # 'draft' | 'published'
+    publishedAt: Optional[str] = None
+    updatedAt: str
+    editableUntil: str
+
+
+# ─────────────────────────────────────────────────────────────
+# Portal dokter
+# ─────────────────────────────────────────────────────────────
+class PatientBrief(BaseModel):
+    id: str
+    name: str
+    avatarUrl: Optional[str] = None
+
+
+class DoctorAppointmentOut(BaseModel):
+    id: str
+    startsAt: str
+    endsAt: str
+    phase: str
+    status: str
+    note: Optional[str] = None
+    serverNow: str
+    patient: PatientBrief
+    roomId: Optional[str] = None
+    detection: Optional[DetectionBrief] = None
+    noteStatus: str = "none"  # 'none' | 'draft' | 'published'
+
+
+class DoctorRoomOut(BaseModel):
+    roomId: str
+    patient: PatientBrief
+    lastMessage: Optional[str] = None
+    lastMessageAt: Optional[str] = None
+    # Booking acuan room (aktif -> akan datang -> terakhir selesai).
+    appointmentId: Optional[str] = None
+    phase: Optional[str] = None
+
+
+class WeeklyHours(BaseModel):
+    weekday: int = Field(ge=0, le=6)  # 0 = Senin .. 6 = Minggu
+    start: str = Field(pattern=r"^\d{2}:\d{2}$")  # HH:MM WIB
+    end: str = Field(pattern=r"^\d{2}:\d{2}$")
+
+
+class PracticeScheduleIn(BaseModel):
+    weekly: list[WeeklyHours] = Field(default_factory=list, max_length=7)
+    closures: list[date] = Field(default_factory=list, max_length=31)
+
+
+class PracticeScheduleOut(BaseModel):
+    weekly: list[WeeklyHours]
+    closures: list[str]
+    isDefault: bool
+
+
+class DoctorMePayload(BaseModel):
+    """PATCH /api/doctor/me: hanya field yang dikirim yang diubah.
+
+    Tarif tidak termasuk: dikelola admin (field `price` dari klien diabaikan).
+    """
+
+    isOnline: Optional[bool] = None
+    hospital: Optional[str] = Field(default=None, max_length=190)
+    bio: Optional[str] = Field(default=None, max_length=300)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -158,6 +273,8 @@ class ChatRoomOut(BaseModel):
     userId: str
     doctorId: str
     createdAt: str
+    # Hanya diisi portal dokter: booking acuan room (aktif -> akan datang -> terakhir selesai).
+    referenceAppointmentId: Optional[str] = None
 
 
 class HealthOut(BaseModel):

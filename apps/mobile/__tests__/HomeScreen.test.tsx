@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { ScrollView } from 'react-native';
+import ReactTestRenderer from 'react-test-renderer';
 import { HomeScreen } from '../src/screens/home/HomeScreen';
 import { detectionService } from '../src/services/detectionService';
 import { doctorService } from '../src/services/doctorService';
@@ -76,6 +77,20 @@ describe('hero dan aksi cepat', () => {
     expect(navigate).toHaveBeenCalledWith('ProfileTab', { screen: 'Help' });
   });
 
+  test('Jadwal Saya membuka tab Jadwal', async () => {
+    const { renderer, navigate } = await renderHome();
+    await press(renderer, 'Jadwal Saya');
+    expect(navigate).toHaveBeenCalledWith('ScheduleTab', { screen: 'MyAppointments' });
+  });
+
+  test('aksi cepat 2x2 berurutan: Konsultasi, Jadwal Saya, Riwayat, FAQ', async () => {
+    const { renderer } = await renderHome();
+    const text = screenText(renderer);
+    const order = ['Konsultasi', 'Jadwal Saya', 'Riwayat', 'FAQ'].map((l) => text.indexOf(l));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+  });
+
   test('Riwayat men-scroll ke bagian Riwayat Deteksi', async () => {
     // Mock ScrollView bawaan RN menaruh scrollTo sebagai jest.fn di prototype-nya.
     const scrollTo = (ScrollView as unknown as { prototype: { scrollTo: jest.Mock } })
@@ -135,4 +150,20 @@ describe('carousel dokter', () => {
     expect(text).toContain('Konsultasi dengan dokter');
     expect(text).not.toContain('Belum ada riwayat');
   });
+});
+
+test('lonceng notifikasi di header membuka pusat notifikasi', async () => {
+  const navigate = jest.fn();
+  const props = { navigation: { navigate }, route: {} } as unknown as React.ComponentProps<
+    typeof HomeScreen
+  >;
+  const renderer = await render(<HomeScreen {...props} />);
+  const bell = renderer.root.find(
+    (n) => n.props.testID === 'notification-bell' && typeof n.props.onPress === 'function',
+  );
+  expect(bell.props.accessibilityLabel).toContain('Notifikasi');
+  await ReactTestRenderer.act(async () => {
+    bell.props.onPress();
+  });
+  expect(navigate).toHaveBeenCalledWith('NotificationCenter');
 });

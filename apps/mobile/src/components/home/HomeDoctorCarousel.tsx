@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   seeAll: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   list: {
     gap: Spacing.md,

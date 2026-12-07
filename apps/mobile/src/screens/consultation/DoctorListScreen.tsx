@@ -16,17 +16,23 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { DoctorCard } from '../../components/cards/DoctorCard';
 import { doctorService } from '../../services/doctorService';
 import { pesanError } from '../../utils/apiError';
+import { BandScreen } from '../../components/common/BandScreen';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import type { Doctor } from '../../types/user';
-import type { ConsultationStackParamList } from '../../types/navigation';
+import type { ConsultationStackParamList, MainTabParamList } from '../../types/navigation';
 
-type Props = NativeStackScreenProps<ConsultationStackParamList, 'DoctorList'>;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<ConsultationStackParamList, 'DoctorList'>,
+  BottomTabScreenProps<MainTabParamList>
+>;
 
-export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
+export const DoctorListScreen: React.FC<Props> = ({ navigation, route }) => {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -68,29 +74,28 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
     <DoctorCard
       style={styles.card}
       doctor={item}
-      onPress={(doctor) =>
+      onPress={(doctor) => {
+        const detectionId = route.params?.detectionId;
         navigation.navigate('Booking', {
           doctorId: doctor.id,
           doctorName: doctor.name,
-        })
-      }
+          ...(detectionId ? { detectionId } : {}),
+        });
+        // Scan dari detail riwayat hanya untuk booking ini, bukan booking berikutnya.
+        if (detectionId) {
+          navigation.setParams({ detectionId: undefined });
+        }
+      }}
     />
   );
 
   return (
-    <View style={styles.container}>
-      {/* Judul di atas latar hijau */}
-      <View style={styles.titleWrap}>
-        <Text style={styles.title}>Konsultasi Dokter</Text>
-      </View>
-
-      {/* Sheet putih: search + daftar dokter */}
-      <View style={styles.sheet}>
+    <BandScreen level="root" title="Konsultasi Dokter" sheetStyle={styles.sheetPadding}>
         <Pressable
-          onPress={() => navigation.navigate('MyAppointments')}
+          onPress={() => navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })}
           hitSlop={8}
           style={styles.scheduleLink}>
-          <Ionicons name="calendar-outline" size={16} color={Colors.textLink} />
+          <Ionicons name="calendar-outline" size={16} color={Colors.link} />
           <Text style={styles.scheduleText}>Jadwal Saya</Text>
         </Pressable>
 
@@ -129,35 +134,12 @@ export const DoctorListScreen: React.FC<Props> = ({ navigation }) => {
             }
           />
         )}
-      </View>
-    </View>
+    </BandScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  titleWrap: {
-    position: 'absolute',
-    top: 45,
-    left: 31,
-    right: 31,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontFamily: FontFamily.semiBold,
-    letterSpacing: -0.5,
-    color: Colors.text,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.sheet,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
+  sheetPadding: {
     paddingHorizontal: 30,
     paddingVertical: 24,
   },
@@ -168,7 +150,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     height: 44,
     borderRadius: BorderRadius.pill,
-    backgroundColor: Colors.offWhite,
+    backgroundColor: Colors.surfaceMuted,
   },
   searchInput: {
     flex: 1,
@@ -190,7 +172,7 @@ const styles = StyleSheet.create({
   scheduleText: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.semiBold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   listContent: {
     paddingBottom: Spacing.xl,

@@ -17,7 +17,7 @@ interface LoadingSpinnerProps {
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   size = 'large',
-  color = Colors.textLink,
+  color = Colors.link,
   fullScreen = false,
 }) => {
   const indicator = <ActivityIndicator size={size} color={color} />;
@@ -37,6 +37,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.canvas,
   },
 });

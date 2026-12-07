@@ -8,25 +8,34 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { SubScreen } from '../../components/common/SubScreen';
+import { DayChips } from '../../components/consultation/DayChips';
+import { ScanAttachPicker } from '../../components/consultation/ScanAttachPicker';
 import { appointmentService } from '../../services/appointmentService';
+import { detectionService } from '../../services/detectionService';
 import { doctorService } from '../../services/doctorService';
 import { pesanError } from '../../utils/apiError';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatRupiah } from '../../utils/formatters';
 import { formatWibDate, formatWibTime, nextSevenDays } from '../../utils/wib';
-import type { ConsultationStackParamList } from '../../types/navigation';
+import type { ConsultationStackParamList, MainTabParamList } from '../../types/navigation';
 import type { Slot } from '../../types/user';
+import type { DetectionHistoryItem } from '../../types/detection';
 
-type Props = NativeStackScreenProps<ConsultationStackParamList, 'Booking'>;
+type Props = CompositeScreenProps<
+  NativeStackScreenProps<ConsultationStackParamList, 'Booking'>,
+  BottomTabScreenProps<MainTabParamList>
+>;
 
 const NOTE_MAX = 500;
 
 export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { doctorId, doctorName } = route.params;
+  const { doctorId, doctorName, detectionId: initialDetectionId } = route.params;
   const days = useMemo(() => nextSevenDays(new Date()), []);
 
   const [dayKey, setDayKey] = useState(days[0].key);
@@ -37,18 +46,43 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
   const [selected, setSelected] = useState<Slot | null>(null);
   const [note, setNote] = useState('');
   const [price, setPrice] = useState<number | null>(null);
+  const [bio, setBio] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [scans, setScans] = useState<DetectionHistoryItem[]>([]);
+  const [detectionId, setDetectionId] = useState<string | null>(initialDetectionId ?? null);
 
-  // Harga hanya pelengkap: gagal dimuat -> tidak ditampilkan.
+  // Riwayat scan untuk dilampirkan; gagal dimuat -> daftar kosong.
+  useEffect(() => {
+    let cancelled = false;
+    detectionService
+      .getHistory()
+      .then((items) => {
+        if (!cancelled) {
+          setScans(items);
+          // Scan bawaan yang sudah dihapus tidak boleh ikut terkirim.
+          setDetectionId((id) => (id && items.some((item) => item.id === id) ? id : null));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Harga dan bio hanya pelengkap: gagal dimuat -> tidak ditampilkan.
   useEffect(() => {
     let cancelled = false;
     doctorService
       .getDoctorById(doctorId)
       .then((doctor) => {
-        if (!cancelled && typeof doctor.price === 'number') {
+        if (cancelled) {
+          return;
+        }
+        if (typeof doctor.price === 'number') {
           setPrice(doctor.price);
         }
+        setBio(doctor.bio ?? null);
       })
       .catch(() => undefined);
     return () => {
@@ -105,8 +139,11 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
         doctorId,
         startsAt: selected.startsAt,
         note: note.trim() || undefined,
+        detectionId: detectionId ?? undefined,
       });
-      navigation.navigate('MyAppointments');
+      // Kembalikan tab Konsultasi ke daftar dokter, lalu buka tab Jadwal.
+      navigation.popToTop();
+      navigation.navigate('ScheduleTab', { screen: 'MyAppointments' });
     } catch (err) {
       setSubmitError(pesanError(err));
       // Slot bisa saja baru diambil orang lain: kosongkan pilihan dan muat ulang.
@@ -120,31 +157,18 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
   return (
     <SubScreen title="Booking Konsultasi" onBack={() => navigation.goBack()}>
       <Text style={styles.doctorName}>{doctorName}</Text>
+      {bio ? <Text style={styles.doctorBio}>{bio}</Text> : null}
 
       <Text style={styles.sectionTitle}>Pilih tanggal</Text>
-      <View style={styles.dayRow}>
-        {days.map((day) => (
-          <Pressable
-            key={day.key}
-            onPress={() => pickDay(day.key)}
-            style={[styles.dayChip, day.key === dayKey && styles.chipSelected]}>
-            <Text style={[styles.dayWeekday, day.key === dayKey && styles.chipTextSelected]}>
-              {day.weekday}
-            </Text>
-            <Text style={[styles.dayNumber, day.key === dayKey && styles.chipTextSelected]}>
-              {day.day}
-            </Text>
-            <Text style={[styles.dayMonth, day.key === dayKey && styles.chipTextSelected]}>
-              {day.month}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <DayChips days={days} selectedKey={dayKey} onSelect={pickDay} />
 
       <Text style={styles.sectionTitle}>Pilih jam (WIB)</Text>
       {slotsLoading ? <LoadingSpinner /> : null}
       {!slotsLoading && slotsError ? <Text style={styles.errorText}>{slotsError}</Text> : null}
-      {!slotsLoading && !slotsError ? (
+      {!slotsLoading && !slotsError && slots.length === 0 ? (
+        <Text style={styles.noSlots}>Dokter tidak praktik pada tanggal ini. Coba tanggal lain.</Text>
+      ) : null}
+      {!slotsLoading && !slotsError && slots.length > 0 ? (
         <View style={styles.slotGrid}>
           {slots.map((slot) => {
             const isSelected = selected?.startsAt === slot.startsAt;
@@ -171,6 +195,9 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
           })}
         </View>
       ) : null}
+
+      <Text style={styles.sectionTitle}>Lampirkan hasil scan (opsional)</Text>
+      <ScanAttachPicker items={scans} selectedId={detectionId} onChange={setDetectionId} />
 
       <Text style={styles.sectionTitle}>Keluhan (opsional)</Text>
       <TextInput
@@ -213,11 +240,25 @@ export const BookingScreen: React.FC<Props> = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
+  noSlots: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginVertical: Spacing.md,
+  },
   doctorName: {
     fontSize: FontSize.lg,
     fontFamily: FontFamily.bold,
     color: Colors.text,
     marginBottom: Spacing.md,
+  },
+  doctorBio: {
+    fontSize: FontSize.sm,
+    fontFamily: FontFamily.regular,
+    color: Colors.textBody,
+    lineHeight: 20,
+    marginTop: Spacing.xs,
   },
   sectionTitle: {
     fontSize: FontSize.sm,
@@ -226,37 +267,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     marginBottom: Spacing.sm,
   },
-  dayRow: {
-    flexDirection: 'row',
-    gap: Spacing.xs + 2,
-  },
-  dayChip: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.lg,
-    backgroundColor: Colors.surfaceMuted,
-  },
   chipSelected: {
-    backgroundColor: Colors.successText,
+    backgroundColor: Colors.selected,
   },
   chipTextSelected: {
-    color: Colors.white,
-  },
-  dayWeekday: {
-    fontSize: FontSize.xs,
-    fontFamily: FontFamily.regular,
-    color: Colors.textSecondary,
-  },
-  dayNumber: {
-    fontSize: FontSize.md,
-    fontFamily: FontFamily.bold,
-    color: Colors.text,
-  },
-  dayMonth: {
-    fontSize: FontSize.xs,
-    fontFamily: FontFamily.regular,
-    color: Colors.textSecondary,
+    color: Colors.textOnSelected,
   },
   slotGrid: {
     flexDirection: 'row',
@@ -309,7 +324,7 @@ const styles = StyleSheet.create({
   summaryPrice: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.bold,
-    color: Colors.textLink,
+    color: Colors.link,
   },
   summaryHint: {
     fontSize: FontSize.xs,

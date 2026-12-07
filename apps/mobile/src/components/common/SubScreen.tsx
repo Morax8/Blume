@@ -1,6 +1,6 @@
 /**
- * Kerangka sub-screen Profil: latar hijau, Header dengan tombol back,
- * dan sheet putih yang bisa di-scroll berisi konten.
+ * BandScreen + sheet yang bisa di-scroll. Dengan `onBack` menjadi halaman
+ * turunan (sub); tanpa `onBack` menjadi tab utama (root).
  *
  * @format
  */
@@ -11,52 +11,58 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Header } from './Header';
-import { BorderRadius, Colors, Spacing } from '../../utils/constants';
+import { BandScreen } from './BandScreen';
+import { Spacing } from '../../utils/constants';
 
 interface SubScreenProps {
   title: string;
-  onBack: () => void;
+  /** Tanpa onBack (mis. layar root tab) tombol back tidak ditampilkan. */
+  onBack?: () => void;
+  /** Elemen di kanan pita (mis. lonceng notifikasi di tab root). */
+  right?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export const SubScreen: React.FC<SubScreenProps> = ({ title, onBack, children }) => {
+export const SubScreen: React.FC<SubScreenProps> = ({
+  title,
+  onBack,
+  right,
+  children,
+}) => {
   const insets = useSafeAreaInsets();
 
   return (
+    // KeyboardAvoidingView membungkus seluruh layar: frame-nya sejajar jendela,
+    // jadi tidak perlu offset tinggi pita.
     <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header title={title} showBack onBack={onBack} variant="hero" />
-      <View style={styles.sheet}>
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <BandScreen
+        level={onBack ? 'sub' : 'root'}
+        title={title}
+        onBack={onBack}
+        right={right}
+      >
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.content,
             { paddingBottom: insets.bottom + Spacing.xl },
-          ]}>
+          ]}
+        >
           {children}
         </ScrollView>
-      </View>
+      </BandScreen>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  flex: {
     flex: 1,
-    backgroundColor: Colors.background,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: Spacing.md,
-    backgroundColor: Colors.sheet,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
-    overflow: 'hidden',
   },
   content: {
     paddingHorizontal: 30,

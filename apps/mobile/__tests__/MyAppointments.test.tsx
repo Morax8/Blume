@@ -55,6 +55,23 @@ beforeEach(() => {
 });
 
 describe('MyAppointmentsScreen', () => {
+  test('booking dengan scan terlampir menampilkan nama penyakit dan persen', async () => {
+    list.mockResolvedValue([
+      appt('a1', 'upcoming', {
+        detection: {
+          id: 'd1',
+          diseaseName: 'Herpes Zoster',
+          confidence: 0.167,
+          imageUrl: 'http://x/uploads/a.jpg',
+        },
+      }),
+    ]);
+    const { renderer } = await renderScreen();
+    const text = screenText(renderer);
+    expect(text).toContain('Herpes Zoster');
+    expect(text).toContain('16.7%');
+  });
+
   test('tiap fase menampilkan chip dan aksi yang benar', async () => {
     list.mockResolvedValue([
       appt('upcoming', 'upcoming'),
@@ -101,7 +118,12 @@ describe('MyAppointmentsScreen', () => {
     const { renderer, navigate } = await renderScreen();
     expect(screenText(renderer)).toContain('Belum ada jadwal');
     await press(renderer, 'Lihat Dokter');
-    expect(navigate).toHaveBeenCalledWith('DoctorList');
+    expect(navigate).toHaveBeenCalledWith('ConsultationTab', { screen: 'DoctorList' });
+  });
+
+  test('jadi root tab Jadwal: tanpa tombol back', async () => {
+    const { renderer } = await renderScreen();
+    expect(renderer.root.findAll((n) => n.props.name === 'chevron-back')).toHaveLength(0);
   });
 
   test('gagal memuat: pesan error tampil', async () => {
@@ -139,5 +161,18 @@ describe('MyAppointmentsScreen', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('MyAppointmentsScreen — catatan dokter', () => {
+  test('booking selesai dengan catatan menampilkan Lihat catatan', async () => {
+    list.mockResolvedValue([
+      appt('a1', 'finished', { hasNote: true, serverNow: '2030-01-01T03:00:00Z' }),
+      appt('a2', 'finished', { hasNote: false, serverNow: '2030-01-01T03:00:00Z' }),
+    ]);
+    const { renderer, navigate } = await renderScreen();
+    expect(screenText(renderer).split('Lihat catatan')).toHaveLength(2);
+    await press(renderer, 'Lihat catatan');
+    expect(navigate).toHaveBeenCalledWith('AppointmentDetail', { appointmentId: 'a1' });
   });
 });

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from .. import booking, schemas
 from ..database import get_db
-from ..deps import get_current_user
+from ..deps import get_current_patient, get_current_user
 from ..models import ChatRoom, Doctor, Message, User
 from ..schemas import ChatMessageOut, ChatRoomOut
 
@@ -41,7 +41,7 @@ def to_room_out(room: ChatRoom) -> ChatRoomOut:
 def create_room(
     payload: CreateRoomPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
 ):
     """Buat room chat dengan dokter; kalau sudah ada, kembalikan yang lama."""
     doctor = db.get(Doctor, payload.doctorId)
@@ -71,9 +71,13 @@ def list_messages(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Riwayat pesan satu room (urut waktu naik), hanya room milik user."""
+    """Riwayat pesan satu room (urut waktu naik): pasien pemilik room atau dokternya."""
     room = db.get(ChatRoom, room_id)
-    if room is None or room.user_id != current_user.id:
+    doctor = current_user.doctor_profile if current_user.role == "doctor" else None
+    allowed = room is not None and (
+        room.doctor_id == doctor.id if doctor else room.user_id == current_user.id
+    )
+    if not allowed:
         raise HTTPException(status_code=404, detail="Room tidak ditemukan")
 
     rows = db.scalars(

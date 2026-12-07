@@ -22,6 +22,7 @@ import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { NotificationBell } from '../../components/common/NotificationBell';
 import { DetectionHistoryCard } from '../../components/cards/DetectionHistoryCard';
 import { HomeDoctorCarousel } from '../../components/home/HomeDoctorCarousel';
 import { HomeHeroCard } from '../../components/home/HomeHeroCard';
@@ -29,11 +30,15 @@ import { HomeQuickActions } from '../../components/home/HomeQuickActions';
 import { detectionService } from '../../services/detectionService';
 import { doctorService } from '../../services/doctorService';
 import { useAuthStore } from '../../store/useAuthStore';
+import { BandScreen } from '../../components/common/BandScreen';
 import { pesanError } from '../../utils/apiError';
-import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '../../utils/constants';
+import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import type { DetectionHistoryItem } from '../../types/detection';
 import type { Doctor } from '../../types/user';
-import type { HomeStackParamList, MainTabParamList } from '../../types/navigation';
+import type {
+  HomeStackParamList,
+  MainTabParamList,
+} from '../../types/navigation';
 
 /**
  * CompositeScreenProps: stack Home + tab utama, agar bisa navigate
@@ -45,7 +50,7 @@ type Props = CompositeScreenProps<
 >;
 
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
-  const user = useAuthStore((state) => state.user);
+  const user = useAuthStore(state => state.user);
 
   const [history, setHistory] = useState<DetectionHistoryItem[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -71,7 +76,10 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             return false;
           }
           exitReady.current = true;
-          ToastAndroid.show('Tekan sekali lagi untuk keluar', ToastAndroid.SHORT);
+          ToastAndroid.show(
+            'Tekan sekali lagi untuk keluar',
+            ToastAndroid.SHORT,
+          );
           resetTimer = setTimeout(() => {
             exitReady.current = false;
           }, 2000);
@@ -130,118 +138,102 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const goToDoctorList = (): void =>
     navigation.navigate('ConsultationTab', { screen: 'DoctorList' });
 
-  const renderItem = ({ item }: { item: DetectionHistoryItem }): React.JSX.Element => (
+  const renderItem = ({
+    item,
+  }: {
+    item: DetectionHistoryItem;
+  }): React.JSX.Element => (
     <DetectionHistoryCard
       key={item.id}
       item={item}
-      onPress={() => navigation.navigate('HistoryDetail', { detectionId: item.id })}
+      onPress={() =>
+        navigation.navigate('HistoryDetail', { detectionId: item.id })
+      }
     />
   );
 
   return (
-    <View style={styles.container}>
-      {/* Sapaan user di atas latar hijau, di atas sheet */}
-      <View style={styles.greetingRow}>
+    <BandScreen
+      level="root"
+      title={
         <Text style={styles.greeting} numberOfLines={1}>
           Halo, {user?.name ?? 'Sahabat Sehat'}{' '}
-          <Ionicons name="heart" size={22} color={Colors.pink} />
+          <Ionicons name="heart" size={22} color={Colors.brandAccent} />
         </Text>
-        <View style={styles.logoBadge}>
-          <Ionicons name="medkit-outline" size={24} color={Colors.primary} />
+      }
+      right={
+        <NotificationBell
+          onPress={() => navigation.navigate('NotificationCenter' as never)}
+        />
+      }
+    >
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+        }
+      >
+        <HomeHeroCard onScan={() => navigation.navigate('ScanTab')} />
+
+        <HomeQuickActions
+          onConsult={goToDoctorList}
+          onSchedule={() =>
+            navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })
+          }
+          onHistory={() =>
+            scrollRef.current?.scrollTo({ y: historyY.current, animated: true })
+          }
+          onFaq={() => navigation.navigate('ProfileTab', { screen: 'Help' })}
+        />
+
+        <View
+          style={styles.historySection}
+          onLayout={e => {
+            historyY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <Text style={styles.sectionTitle}>Riwayat Deteksi</Text>
+
+          {loading ? <LoadingSpinner /> : null}
+          {!loading && error ? (
+            <Text style={styles.errorText}>{error}</Text>
+          ) : null}
+          {!loading && !error && history.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Ionicons
+                name="camera-outline"
+                size={40}
+                color={Colors.textSecondary}
+              />
+              <Text style={styles.emptyText}>
+                Belum ada riwayat. Scan kulitmu pertama kali!
+              </Text>
+            </View>
+          ) : null}
+          {!loading ? history.map(item => renderItem({ item })) : null}
         </View>
-      </View>
 
-      {/* Sheet putih: hero, aksi cepat, riwayat, dokter */}
-      <View style={styles.sheet}>
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={styles.content}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
-          }>
-          <HomeHeroCard onScan={() => navigation.navigate('ScanTab')} />
-
-          <HomeQuickActions
-            onConsult={goToDoctorList}
-            onHistory={() =>
-              scrollRef.current?.scrollTo({ y: historyY.current, animated: true })
-            }
-            onFaq={() => navigation.navigate('ProfileTab', { screen: 'Help' })}
-          />
-
-          <View
-            style={styles.historySection}
-            onLayout={(e) => {
-              historyY.current = e.nativeEvent.layout.y;
-            }}>
-            <Text style={styles.sectionTitle}>Riwayat Deteksi</Text>
-
-            {loading ? <LoadingSpinner /> : null}
-            {!loading && error ? <Text style={styles.errorText}>{error}</Text> : null}
-            {!loading && !error && history.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Ionicons name="camera-outline" size={40} color={Colors.textSecondary} />
-                <Text style={styles.emptyText}>
-                  Belum ada riwayat. Scan kulitmu pertama kali!
-                </Text>
-              </View>
-            ) : null}
-            {!loading ? history.map((item) => renderItem({ item })) : null}
-          </View>
-
-          <HomeDoctorCarousel
-            doctors={doctors}
-            onBook={(doctor) =>
-              navigation.navigate('ConsultationTab', {
-                screen: 'Booking',
-                params: { doctorId: doctor.id, doctorName: doctor.name },
-              })
-            }
-            onSeeAll={goToDoctorList}
-          />
-        </ScrollView>
-      </View>
-    </View>
+        <HomeDoctorCarousel
+          doctors={doctors}
+          onBook={doctor =>
+            navigation.navigate('ConsultationTab', {
+              screen: 'Booking',
+              params: { doctorId: doctor.id, doctorName: doctor.name },
+            })
+          }
+          onSeeAll={goToDoctorList}
+        />
+      </ScrollView>
+    </BandScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  greetingRow: {
-    position: 'absolute',
-    top: 85,
-    left: 24,
-    right: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    zIndex: 1,
-  },
   greeting: {
-    flex: 1,
     fontSize: 24,
     fontFamily: FontFamily.bold,
-    color: Colors.black,
-    marginRight: Spacing.sm,
-  },
-  logoBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.sheet,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.sheet,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
-    overflow: 'hidden',
+    color: Colors.textOnBand,
   },
   content: {
     paddingHorizontal: 24,

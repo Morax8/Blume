@@ -12,7 +12,7 @@ import type { Appointment, AppointmentPhase } from '../types/user';
  * @param nowMs `Date.now()` sekarang.
  */
 export function currentPhase(
-  appointment: Appointment,
+  appointment: Pick<Appointment, 'status' | 'serverNow' | 'startsAt' | 'endsAt'>,
   loadedAtMs: number,
   nowMs: number,
 ): AppointmentPhase {

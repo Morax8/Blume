@@ -77,7 +77,7 @@ export const DisclaimerModal: React.FC = () => {
             <Ionicons
               name="shield-checkmark-outline"
               size={28}
-              color={Colors.textLink}
+              color={Colors.link}
             />
           </View>
           <Text style={styles.title}>Sebelum Menggunakan Blume</Text>
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: Colors.sheet,
+    backgroundColor: Colors.card,
     borderRadius: BorderRadius.lg,
     padding: Spacing.lg,
   },

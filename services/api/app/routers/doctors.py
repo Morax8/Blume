@@ -34,6 +34,7 @@ def to_doctor_out(doctor: Doctor) -> DoctorOut:
         rating=doctor.rating,
         isOnline=doctor.is_online,
         price=doctor.price,
+        bio=doctor.bio,
     )
 
 
@@ -65,7 +66,7 @@ def list_slots(
     if date < today or date > today + timedelta(days=booking.MAX_DAYS_AHEAD):
         raise HTTPException(status_code=400, detail="Tanggal di luar rentang")
 
-    slots = booking.wib_day_slots(date)
+    slots = booking.doctor_day_slots(db, doctor_id, date)
     taken = set(
         db.scalars(
             select(Appointment.starts_at).where(

@@ -45,8 +45,14 @@ export function formatChatTime(date: DateInput): string {
   if (Number.isNaN(d.getTime())) return '-';
 
   const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  );
+  const startOfYesterday = new Date(
+    startOfToday.getTime() - 24 * 60 * 60 * 1000,
+  );
 
   if (d >= startOfToday) {
     return formatTime(d);
@@ -85,4 +91,54 @@ export function formatRupiah(value: number): string {
   return `Rp${Math.round(value)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+}
+
+const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const BULAN = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+/** Pemisah hari di chat: "Hari ini", "Kemarin", atau "Senin, 7 Jan 2030". */
+export function formatDayLabel(
+  date: DateInput,
+  now: Date = new Date(),
+): string {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return '-';
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  );
+  const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round(
+    (startOfToday.getTime() - startOfDay.getTime()) / 86400000,
+  );
+  if (diffDays === 0) return 'Hari ini';
+  if (diffDays === 1) return 'Kemarin';
+  return `${HARI[d.getDay()]}, ${d.getDate()} ${
+    BULAN[d.getMonth()]
+  } ${d.getFullYear()}`;
+}
+
+/** True bila dua tanggal jatuh di hari kalender (lokal) yang sama. */
+export function isSameDay(a: DateInput, b: DateInput): boolean {
+  const x = new Date(a);
+  const y = new Date(b);
+  return (
+    x.getFullYear() === y.getFullYear() &&
+    x.getMonth() === y.getMonth() &&
+    x.getDate() === y.getDate()
+  );
 }

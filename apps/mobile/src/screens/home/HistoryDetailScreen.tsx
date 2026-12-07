@@ -8,13 +8,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -23,6 +21,7 @@ import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { detectionService } from '../../services/detectionService';
 import { pesanError } from '../../utils/apiError';
+import { BandScreen } from '../../components/common/BandScreen';
 import { Colors, FontFamily, FontSize, Spacing, BorderRadius } from '../../utils/constants';
 import { formatDate, formatConfidence } from '../../utils/formatters';
 import type { DetectionResult } from '../../types/detection';
@@ -72,25 +71,20 @@ export const HistoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
     };
   }, [detectionId]);
 
-  // Konsultasi sekarang lewat booking: buka daftar dokter agar user memilih.
+  // Konsultasi lewat booking: buka daftar dokter, scan ini ikut terlampir.
   const handleConsult = (): void => {
-    navigation.navigate('ConsultationTab', { screen: 'DoctorList' });
+    navigation.navigate('ConsultationTab', { screen: 'DoctorList', params: { detectionId } });
   };
 
-  // Shell design system: layar hijau + judul/back + sheet putih.
+  // Shell design system: BandScreen sub (pita + back + sheet).
   const renderShell = (content: React.ReactNode): React.JSX.Element => (
-    <View style={styles.flex}>
-      <Pressable
-        onPress={() => navigation.goBack()}
-        hitSlop={8}
-        style={styles.backButton}>
-        <Ionicons name="chevron-back" size={24} color={Colors.text} />
-      </Pressable>
-      <View style={styles.titleWrap}>
-        <Text style={styles.title}>Detail Deteksi</Text>
-      </View>
-      <View style={styles.sheet}>{content}</View>
-    </View>
+    <BandScreen
+      level="sub"
+      title="Detail Deteksi"
+      onBack={() => navigation.goBack()}
+      sheetStyle={styles.sheetPadding}>
+      {content}
+    </BandScreen>
   );
 
   if (loading) {
@@ -168,39 +162,7 @@ export const HistoryDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  backButton: {
-    position: 'absolute',
-    left: 12,
-    top: 40,
-    width: 45,
-    height: 45,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  titleWrap: {
-    position: 'absolute',
-    top: 45,
-    left: 64,
-    right: 31,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontFamily: FontFamily.semiBold,
-    letterSpacing: -0.5,
-    color: Colors.text,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.sheet,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
+  sheetPadding: {
     paddingHorizontal: 30,
     paddingVertical: 24,
   },
@@ -232,7 +194,7 @@ const styles = StyleSheet.create({
   date: {
     fontSize: 11,
     fontFamily: FontFamily.medium,
-    color: Colors.textMeta,
+    color: Colors.textSecondary,
     marginTop: 4,
   },
   badge: {
@@ -267,7 +229,7 @@ const styles = StyleSheet.create({
   bullet: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.regular,
-    color: Colors.textLink,
+    color: Colors.link,
     marginRight: Spacing.sm,
     lineHeight: 22,
   },

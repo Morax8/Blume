@@ -5,6 +5,7 @@
  * Nama event sesuai backend (services/api/app/sockets.py):
  *   joinRoom, leaveRoom, sendMessage -> emit
  *   receiveMessage, connect_error    -> listen
+ *   notification                     -> listen (ruang pribadi user:<id>, selama login)
  *
  * Autentikasi: JWT dikirim lewat `auth: { token }` saat handshake. Backend
  * tidak memakai query roomId, jadi tidak dikirim.
@@ -15,7 +16,7 @@
 import { io, type Socket } from 'socket.io-client';
 import { SOCKET_URL } from '../utils/constants';
 import { useAuthStore } from '../store/useAuthStore';
-import type { ChatMessage } from '../types/user';
+import type { AppNotification, ChatMessage } from '../types/user';
 
 let socket: Socket | null = null;
 /** Token yang dipakai saat socket terakhir dibuat, untuk deteksi pergantian sesi. */
@@ -78,16 +79,20 @@ export const socketService = {
     roomId: string;
     content: string;
   }): Promise<{ ok: boolean; error?: string }> {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       if (!socket || !socket.connected) {
         resolve({ ok: false, error: 'offline' });
         return;
       }
       socket
         .timeout(8000)
-        .emit('sendMessage', payload, (err: Error | null, res?: { ok: boolean; error?: string }) => {
-          resolve(err || !res ? { ok: false, error: 'timeout' } : res);
-        });
+        .emit(
+          'sendMessage',
+          payload,
+          (err: Error | null, res?: { ok: boolean; error?: string }) => {
+            resolve(err || !res ? { ok: false, error: 'timeout' } : res);
+          },
+        );
     });
   },
 
@@ -117,6 +122,18 @@ export const socketService = {
   /** Lepas listener connect. */
   offConnect(): void {
     socket?.off('connect');
+  },
+
+  /** Pasang listener notifikasi baru ({unreadCount, item}). */
+  onNotification(
+    handler: (payload: { unreadCount: number; item: AppNotification }) => void,
+  ): void {
+    socket?.on('notification', handler);
+  },
+
+  /** Lepas listener notifikasi. */
+  offNotification(): void {
+    socket?.off('notification');
   },
 
   /** Lepas listener kegagalan koneksi. */

@@ -37,7 +37,7 @@ export const ProfileStats: React.FC<ProfileStatsProps> = ({ stats }) => {
       {items.map((item) => (
         <Card key={item.label} style={styles.card}>
           <View style={styles.iconWrap}>
-            <Ionicons name={item.icon} size={20} color={Colors.successText} />
+            <Ionicons name={item.icon} size={20} color={Colors.link} />
           </View>
           <Text style={styles.value}>{item.value}</Text>
           <Text style={styles.label}>{item.label}</Text>
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

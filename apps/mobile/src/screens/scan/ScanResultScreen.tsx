@@ -8,7 +8,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -23,6 +22,7 @@ import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { detectionService } from '../../services/detectionService';
 import { pesanError } from '../../utils/apiError';
+import { BandScreen } from '../../components/common/BandScreen';
 import { BorderRadius, Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 import { formatConfidence } from '../../utils/formatters';
 import type { DetectionResult } from '../../types/detection';
@@ -79,20 +79,15 @@ export const ScanResultScreen: React.FC<Props> = ({ route, navigation }) => {
     analyze();
   }, [analyze]);
 
-  // Shell design system: layar hijau + judul/back di atasnya + sheet putih.
+  // Shell design system: BandScreen sub (pita + back + sheet).
   const renderShell = (content: React.ReactNode): React.JSX.Element => (
-    <View style={styles.flex}>
-      <Pressable
-        onPress={() => navigation.goBack()}
-        hitSlop={8}
-        style={styles.backButton}>
-        <Ionicons name="chevron-back" size={24} color={Colors.text} />
-      </Pressable>
-      <View style={styles.titleWrap}>
-        <Text style={styles.title}>Hasil Scan</Text>
-      </View>
-      <View style={styles.sheet}>{content}</View>
-    </View>
+    <BandScreen
+      level="sub"
+      title="Hasil Scan"
+      onBack={() => navigation.goBack()}
+      sheetStyle={styles.sheetPadding}>
+      {content}
+    </BandScreen>
   );
 
   // Sedang menganalisis.
@@ -138,7 +133,7 @@ export const ScanResultScreen: React.FC<Props> = ({ route, navigation }) => {
           <Ionicons
             name="information-circle-outline"
             size={14}
-            color={Colors.text}
+            color={Colors.warningText}
           />
           <Text style={styles.demoChipText}>
             Mode demo — hasil bukan prediksi asli
@@ -241,39 +236,7 @@ export const ScanResultScreen: React.FC<Props> = ({ route, navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  backButton: {
-    position: 'absolute',
-    left: 12,
-    top: 40,
-    width: 45,
-    height: 45,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  titleWrap: {
-    position: 'absolute',
-    top: 45,
-    left: 64,
-    right: 31,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 24,
-    fontFamily: FontFamily.semiBold,
-    letterSpacing: -0.5,
-    color: Colors.text,
-  },
-  sheet: {
-    flex: 1,
-    marginTop: 136,
-    backgroundColor: Colors.sheet,
-    borderTopLeftRadius: BorderRadius.sheet,
-    borderTopRightRadius: BorderRadius.sheet,
+  sheetPadding: {
     paddingHorizontal: 30,
     paddingTop: 50,
     gap: 24,
@@ -326,7 +289,7 @@ const styles = StyleSheet.create({
     height: 70,
     borderRadius: 35,
     borderWidth: 5,
-    borderColor: Colors.textLink,
+    borderColor: Colors.link,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -349,7 +312,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    backgroundColor: Colors.statusCard,
+    backgroundColor: Colors.warningBg,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: BorderRadius.pill,
@@ -358,7 +321,7 @@ const styles = StyleSheet.create({
   demoChipText: {
     fontSize: 11,
     fontFamily: FontFamily.medium,
-    color: Colors.text,
+    color: Colors.warningText,
   },
   predictions: {
     marginTop: Spacing.md,
@@ -372,7 +335,7 @@ const styles = StyleSheet.create({
   predictionConf: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.medium,
-    color: Colors.textLink,
+    color: Colors.link,
     marginLeft: Spacing.sm,
   },
   sectionTitle: {
@@ -388,7 +351,7 @@ const styles = StyleSheet.create({
   bullet: {
     fontSize: FontSize.md,
     fontFamily: FontFamily.regular,
-    color: Colors.textLink,
+    color: Colors.link,
     marginRight: Spacing.sm,
     lineHeight: 22,
   },

@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..config import settings
 from ..database import get_db
-from ..deps import get_current_user, public_base_url
-from ..models import ChatRoom, Detection, User
+from ..deps import get_current_patient, get_current_user, public_base_url
+from ..models import ChatRoom, Detection, Doctor, User
 from ..schemas import (
     AuthResponse,
     ChangePasswordPayload,
@@ -44,14 +44,21 @@ AVATAR_SUBDIR = "avatars"
 
 
 def to_user_out(user: User) -> UserOut:
-    """Konversi model ORM User -> skema response camelCase."""
+    """Konversi model ORM User -> skema response camelCase.
+
+    Untuk akun dokter, nama dan foto diambil dari profil dokter (yang dilihat
+    pasien), supaya tidak ada dua sumber data.
+    """
+    doctor = user.doctor_profile if user.role == "doctor" else None
     return UserOut(
         id=user.id,
-        name=user.name,
+        name=doctor.name if doctor else user.name,
         email=user.email,
-        avatarUrl=user.avatar_url,
+        avatarUrl=doctor.avatar_url if doctor else user.avatar_url,
         phone=user.phone,
         createdAt=schemas.iso(user.created_at),
+        role=user.role,
+        doctorId=doctor.id if doctor else None,
     )
 
 
@@ -59,7 +66,8 @@ def to_user_out(user: User) -> UserOut:
 def register(payload: RegisterPayload, db: Session = Depends(get_db)):
     """Daftar akun baru. Email harus unik; password di-hash dengan PBKDF2."""
     existing = db.scalar(select(User).where(User.email == payload.email))
-    if existing is not None:
+    doctor_email = db.scalar(select(Doctor.id).where(Doctor.email == payload.email))
+    if existing is not None or doctor_email is not None:
         raise HTTPException(status_code=400, detail="Email sudah terdaftar")
 
     user = User(
@@ -93,7 +101,7 @@ def get_profile(current_user: User = Depends(get_current_user)):
 @router.patch("/profile", response_model=UserOut)
 def update_profile(
     payload: UpdateProfilePayload,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
     db: Session = Depends(get_db),
 ):
     """Update profil: hanya field yang dikirim (tidak None) yang diubah."""
@@ -141,14 +149,8 @@ def _avatar_filename(url: str | None) -> str | None:
     return None
 
 
-@router.post("/avatar", response_model=UserOut)
-def upload_avatar(
-    request: Request,
-    image: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    """Upload foto profil; avatar lama (jika file lokal) dihapus setelah yang baru tersimpan."""
+def store_avatar(image: UploadFile, request: Request) -> str:
+    """Validasi + simpan gambar avatar; kembalikan URL publiknya."""
     if not (image.content_type or "").startswith("image/"):
         raise HTTPException(status_code=400, detail="File harus berupa gambar")
     data = image.file.read()
@@ -171,25 +173,40 @@ def upload_avatar(
     folder.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid4().hex}{ext}"
     (folder / filename).write_bytes(data)
+    return f"{public_base_url(request)}/uploads/{AVATAR_SUBDIR}/{filename}"
 
-    old_name = _avatar_filename(current_user.avatar_url)
-    current_user.avatar_url = f"{public_base_url(request)}/uploads/{AVATAR_SUBDIR}/{filename}"
-    db.commit()
-    db.refresh(current_user)
 
+def remove_avatar_file(url: str | None) -> None:
+    """Hapus file avatar lama bila file itu buatan server; URL lain diabaikan."""
+    old_name = _avatar_filename(url)
     if old_name:
         try:
-            (folder / old_name).unlink(missing_ok=True)
+            (Path(settings.UPLOAD_DIR) / AVATAR_SUBDIR / old_name).unlink(missing_ok=True)
         except OSError:
             logger.warning("Gagal menghapus avatar lama %s", old_name)
 
+
+@router.post("/avatar", response_model=UserOut)
+def upload_avatar(
+    request: Request,
+    image: UploadFile = File(...),
+    current_user: User = Depends(get_current_patient),
+    db: Session = Depends(get_db),
+):
+    """Upload foto profil; avatar lama (jika file lokal) dihapus setelah yang baru tersimpan."""
+    url = store_avatar(image, request)
+    old_url = current_user.avatar_url
+    current_user.avatar_url = url
+    db.commit()
+    db.refresh(current_user)
+    remove_avatar_file(old_url)
     return to_user_out(current_user)
 
 
 @router.delete("/account")
 def delete_account(
     payload: DeleteAccountPayload,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_patient),
     db: Session = Depends(get_db),
 ):
     """Hapus akun permanen: scan + file gambar, avatar, chat room + pesan, lalu user."""
