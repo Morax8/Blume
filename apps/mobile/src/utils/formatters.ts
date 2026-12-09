@@ -93,6 +93,14 @@ export function formatRupiah(value: number): string {
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 }
 
+/** Jarak: "2,3 km"; di bawah 1 km dalam meter ("800 m"). */
+export function formatKm(km: number): string {
+  if (km < 1) {
+    return `${Math.round(km * 1000)} m`;
+  }
+  return `${String(Math.round(km * 10) / 10).replace('.', ',')} km`;
+}
+
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = [
   'Jan',

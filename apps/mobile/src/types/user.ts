@@ -206,3 +206,14 @@ export interface AppNotification {
   /** ISO UTC (waktu kejadian terakhir). */
   createdAt: string;
 }
+
+/** Faskes (rumah sakit dengan poli kulit) untuk Faskes Terdekat. */
+export interface Facility {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  lat: number;
+  lng: number;
+  distanceKm: number;
+}

@@ -184,7 +184,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           onHistory={() =>
             scrollRef.current?.scrollTo({ y: historyY.current, animated: true })
           }
-          onFaq={() => navigation.navigate('ProfileTab', { screen: 'Help' })}
+          onFacilities={() => navigation.navigate('Facilities')}
         />
 
         <View

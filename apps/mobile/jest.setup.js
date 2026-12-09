@@ -67,3 +67,9 @@ jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn().mockResolvedValue({ didCancel: true }),
   launchCamera: jest.fn().mockResolvedValue({ didCancel: true }),
 }));
+
+// Geolocation -> mock (tes layar memakai locationService yang di-mock).
+jest.mock('@react-native-community/geolocation', () => ({
+  __esModule: true,
+  default: { getCurrentPosition: jest.fn(), setRNConfiguration: jest.fn() },
+}));

@@ -9,6 +9,8 @@
     <!-- Dipakai react-native-vision-camera di CameraScanScreen.
          Runtime request-nya sudah di-handle useCameraPermission(). -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- ── Galeri ───────────────────────────────────────────────────── -->
     <!-- Android 13+ (API 33): READ_MEDIA_IMAGES

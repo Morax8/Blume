@@ -34,6 +34,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Blume memakai lokasi untuk mencari faskes dengan dokter kulit terdekat.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Blume memerlukan kamera untuk memindai kondisi kulit kamu.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
