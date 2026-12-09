@@ -95,6 +95,10 @@ Base URL: `http://<host>:3000/api` · Socket: `http://<host>:3000` (path `/socke
 | POST | `/chat/rooms` | ✅ |
 | GET | `/chat/:roomId/messages` | ✅ |
 | GET | `/health` | — |
+| POST | `/auth/change-password` | ✅ |
+| POST | `/auth/avatar` | ✅ |
+| DELETE | `/auth/account` | ✅ |
+| DELETE | `/detection` | ✅ |
 
 Socket events: `joinRoom`, `leaveRoom`, `sendMessage` → `receiveMessage`
 

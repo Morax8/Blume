@@ -17,6 +17,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import {
   Camera,
   useCameraDevice,
+  useCameraFormat,
   useCameraPermission,
 } from 'react-native-vision-camera';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -29,6 +30,11 @@ type Props = NativeStackScreenProps<ScanStackParamList, 'CameraScan'>;
 export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const device = useCameraDevice('back');
+  // Model memakai input 320px; foto 1280px sudah lebih dari cukup dan jauh
+  // lebih ringan di-upload daripada foto native 12–50 MP.
+  const format = useCameraFormat(device, [
+    { photoResolution: { width: 1280, height: 1280 } },
+  ]);
   const { hasPermission, requestPermission } = useCameraPermission();
   const cameraRef = useRef<Camera>(null);
   const [capturing, setCapturing] = useState(false);
@@ -58,7 +64,9 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
   const handlePickFromGallery = async (): Promise<void> => {
     const result = await launchImageLibrary({
       mediaType: 'photo',
-      quality: 0.9,
+      maxWidth: 1280,
+      maxHeight: 1280,
+      quality: 0.8,
       selectionLimit: 1,
     });
     const uri = result.assets?.[0]?.uri;
@@ -116,8 +124,10 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
         ref={cameraRef}
         style={StyleSheet.absoluteFill}
         device={device}
+        format={format}
         isActive={true}
         photo={true}
+        photoQualityBalance="balanced"
       />
 
       {/* Tombol back overlay */}

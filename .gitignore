@@ -66,3 +66,6 @@ graphify-out/
 
 # folder kerja sementara (script adb, screenshot)
 .tmp/
+
+# model weights untuk deploy Modal (440 MB, tidak masuk git)
+services/api/models/

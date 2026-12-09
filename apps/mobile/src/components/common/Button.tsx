@@ -33,6 +33,8 @@ interface ButtonProps extends PressableProps {
   /** Saat true, tampilkan spinner & tolak interaksi. */
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Override gaya teks untuk layar khusus (mis. CTA onboarding Figma). */
+  textStyle?: StyleProp<TextStyle>;
 }
 
 const BG_COLOR: Record<ButtonVariant, string> = {
@@ -63,6 +65,7 @@ export const Button: React.FC<ButtonProps> = ({
   loading = false,
   disabled,
   style,
+  textStyle,
   ...rest
 }) => {
   const isDisabled = disabled === true || loading;
@@ -92,6 +95,7 @@ export const Button: React.FC<ButtonProps> = ({
             {
               color: isDisabled ? Colors.textSecondary : TEXT_COLOR[variant],
             } as TextStyle,
+            textStyle,
           ]}>
           {title}
         </Text>
