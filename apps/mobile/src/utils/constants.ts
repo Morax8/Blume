@@ -202,4 +202,4 @@ export const FontFamily = {
 export const ENABLE_OTP = false;
 
 /** Versi app yang ditampilkan di Profil dan Tentang Blume. */
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
