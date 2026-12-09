@@ -44,6 +44,11 @@ export const Palette = {
   placeholder: '#6B726A',
   line: '#E4E2DF',
   pink: '#F1A4B0',
+  // Layar launch mengikuti frame Splash/Start 4 di Figma.
+  launchBase: '#A8DB95',
+  launchSkip: '#3F6E68',
+  launchDot: '#C2F9AD',
+  launchText: 'rgba(0, 0, 0, 0.8)',
   peach: '#FFE2C7',
   peachText: '#5C3A00',
   red: '#93000A',
@@ -119,6 +124,14 @@ export const Colors = {
   dotOnline: Palette.sage700,
   dotOffline: Palette.inkMuted,
 
+  // Splash & onboarding (Start 4 Figma)
+  launchBackground: Palette.launchBase,
+  launchText: Palette.launchText,
+  launchSkip: Palette.launchSkip,
+  launchButton: Palette.pink,
+  launchDotActive: Palette.launchSkip,
+  launchDotInactive: Palette.launchDot,
+
   // Utilitas
   overlay: 'rgba(0, 0, 0, 0.45)',
   overlayLight: 'rgba(255, 255, 255, 0.2)',
@@ -189,4 +202,4 @@ export const FontFamily = {
 export const ENABLE_OTP = false;
 
 /** Versi app yang ditampilkan di Profil dan Tentang Blume. */
-export const APP_VERSION = '0.0.1';
+export const APP_VERSION = '1.0.1';

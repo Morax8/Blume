@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
-"""
-Generator icon launcher Blume (Android).
+"""Generator icon launcher Blume dari bunga asli Figma (Android + iOS).
 
-Membuat master 1024x1024 sesuai warna brand Figma:
-- background hijau #A8DB95
-- lingkaran tengah pink #F1A4B0 radius 340px
-- lingkaran putih #FFFFFF radius 150px di tengah
-
-Lalu resize ke mipmap-{mdpi..xxxhdpi}/ic_launcher.png dan versi round
-(di-mask lingkaran penuh) ke ic_launcher_round.png.
-
-Idempotent — aman dijalankan ulang.
+Master: background #A8DB95 dengan bunga di tengah, ukuran 64% canvas agar aman
+dari pemotongan mask launcher. Bukan lagi placeholder dua lingkaran.
 
 Cara pakai:
     python scripts/gen_icons.py
@@ -18,19 +10,22 @@ Cara pakai:
 @format
 """
 
+import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-# ── Konfigurasi ──────────────────────────────────────────────────────────────
-MASTER_SIZE = 1024
-BG_COLOR = "#A8DB95"      # Colors.base (hijau brand)
-CIRCLE_COLOR = "#F1A4B0"  # Colors.pink (primary)
-CENTER_COLOR = "#FFFFFF"  # putih
-CIRCLE_RADIUS = 340
-CENTER_RADIUS = 150
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS_DIR = ROOT / "assets" / "brand"
+LOGO_PATH = ASSETS_DIR / "blume-flower.png"
+MASTER_PATH = ASSETS_DIR / "app-icon-master.png"
+RES_DIR = ROOT / "android" / "app" / "src" / "main" / "res"
+IOS_DIR = ROOT / "ios" / "Blume" / "Images.xcassets" / "AppIcon.appiconset"
 
-# Folder mipmap Android -> ukuran icon (px).
+MASTER_SIZE = 1024
+BG_COLOR = "#A8DB95"
+LOGO_RATIO = 0.64
+
 DENSITIES = {
     "mdpi": 48,
     "hdpi": 72,
@@ -39,56 +34,82 @@ DENSITIES = {
     "xxxhdpi": 192,
 }
 
-RES_DIR = Path(__file__).resolve().parent.parent / "android/app/src/main/res"
+# idiom, size Xcode, scale, sisi PNG sebenarnya.
+IOS_SIZES = [
+    ("iphone", "20x20", "2x", 40),
+    ("iphone", "20x20", "3x", 60),
+    ("iphone", "29x29", "2x", 58),
+    ("iphone", "29x29", "3x", 87),
+    ("iphone", "40x40", "2x", 80),
+    ("iphone", "40x40", "3x", 120),
+    ("iphone", "60x60", "2x", 120),
+    ("iphone", "60x60", "3x", 180),
+    ("ios-marketing", "1024x1024", "1x", 1024),
+]
 
 
 def build_master() -> Image.Image:
-    """Buat icon master 1024x1024 (persegi, tanpa mask)."""
-    master = Image.new("RGB", (MASTER_SIZE, MASTER_SIZE), BG_COLOR)
-    draw = ImageDraw.Draw(master)
-    c = MASTER_SIZE // 2
+    """Background hijau penuh + bunga transparan di safe zone launcher."""
+    logo = Image.open(LOGO_PATH).convert("RGBA")
+    side = round(MASTER_SIZE * LOGO_RATIO)
+    logo.thumbnail((side, side), Image.Resampling.LANCZOS)
 
-    # Lingkaran pink besar di tengah.
-    draw.ellipse(
-        [c - CIRCLE_RADIUS, c - CIRCLE_RADIUS, c + CIRCLE_RADIUS, c + CIRCLE_RADIUS],
-        fill=CIRCLE_COLOR,
-    )
-    # Lingkaran putih kecil di tengah.
-    draw.ellipse(
-        [c - CENTER_RADIUS, c - CENTER_RADIUS, c + CENTER_RADIUS, c + CENTER_RADIUS],
-        fill=CENTER_COLOR,
-    )
+    master = Image.new("RGBA", (MASTER_SIZE, MASTER_SIZE), BG_COLOR)
+    x = (MASTER_SIZE - logo.width) // 2
+    y = (MASTER_SIZE - logo.height) // 2
+    master.alpha_composite(logo, (x, y))
     return master
 
 
 def round_mask(size: int) -> Image.Image:
-    """Mask lingkaran penuh (dengan antialias) untuk versi round icon."""
-    scale = 4  # supersampling agar tepi lingkaran halus
+    """Mask lingkaran dengan supersampling agar tepi tidak bergerigi."""
+    scale = 4
     big = Image.new("L", (size * scale, size * scale), 0)
     draw = ImageDraw.Draw(big)
     draw.ellipse([0, 0, size * scale - 1, size * scale - 1], fill=255)
-    return big.resize((size, size), Image.LANCZOS)
+    return big.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def main() -> None:
-    master = build_master()
-
+def generate_android(master: Image.Image) -> None:
     for density, size in DENSITIES.items():
         out_dir = RES_DIR / f"mipmap-{density}"
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        # Versi reguler: resize langsung.
-        icon = master.resize((size, size), Image.LANCZOS)
+        icon = master.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
         icon.save(out_dir / "ic_launcher.png")
 
-        # Versi round: RGBA + mask lingkaran penuh.
         icon_round = icon.convert("RGBA")
         icon_round.putalpha(round_mask(size))
         icon_round.save(out_dir / "ic_launcher_round.png")
+        print(f"OK Android mipmap-{density}: {size}px")
 
-        print(f"OK mipmap-{density}: ic_launcher.png + ic_launcher_round.png ({size}px)")
 
-    print("Semua icon launcher selesai dibuat.")
+def generate_ios(master: Image.Image) -> None:
+    IOS_DIR.mkdir(parents=True, exist_ok=True)
+    images = []
+    for idiom, logical_size, scale, pixels in IOS_SIZES:
+        filename = f"icon-{logical_size}@{scale}.png"
+        icon = master.convert("RGB").resize((pixels, pixels), Image.Resampling.LANCZOS)
+        # App Store menolak alpha; convert RGB di atas memastikan opaque.
+        icon.save(IOS_DIR / filename)
+        images.append({"idiom": idiom, "scale": scale, "size": logical_size, "filename": filename})
+        print(f"OK iOS {logical_size} {scale}: {pixels}px")
+
+    contents = {
+        "images": images,
+        "info": {"author": "xcode", "version": 1},
+    }
+    (IOS_DIR / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    if not LOGO_PATH.exists():
+        raise SystemExit(f"Logo tidak ditemukan: {LOGO_PATH}")
+    master = build_master()
+    master.convert("RGB").save(MASTER_PATH)
+    generate_android(master)
+    generate_ios(master)
+    print(f"Master: {MASTER_PATH}")
 
 
 if __name__ == "__main__":
