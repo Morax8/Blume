@@ -34,6 +34,7 @@ from .routers import (
     detection,
     doctor_portal,
     doctors,
+    facilities,
     notifications,
 )
 from .schemas import HealthOut
@@ -81,6 +82,7 @@ fastapi_app.include_router(chat.router)
 fastapi_app.include_router(appointments.router)
 fastapi_app.include_router(doctor_portal.router)
 fastapi_app.include_router(notifications.router)
+fastapi_app.include_router(facilities.router)
 
 # File gambar hasil upload disajikan statis di /uploads
 fastapi_app.mount("/uploads", StaticFiles(directory=str(settings.UPLOAD_DIR)), name="uploads")

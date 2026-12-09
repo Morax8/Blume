@@ -1289,6 +1289,39 @@ def main() -> int:
                 db.query(Appointment).filter(Appointment.user_id.in_(ids34)).delete(synchronize_session=False)
                 db.commit()
 
+        # ── faskes terdekat ──
+        print("\n[35] faskes terdekat: radius, urutan jarak, validasi (Jakarta + Tangerang)")
+        try:
+            HP35, _, _ = user_baru("Pasien Faskes")
+            url = "/api/facilities/nearby"
+            monas = {"lat": -6.1754, "lng": 106.8272}
+            r = c.get(url, headers=HP35, params={**monas, "radiusKm": 10})
+            cek("nearby 200", r.status_code == 200, str(r.status_code))
+            data = r.json() if r.status_code == 200 else []
+            cek("ada hasil di Jakarta Pusat radius 10 km", len(data) >= 3, str(len(data)))
+            jarak = [d.get("distanceKm") for d in data]
+            cek("urut jarak naik", jarak == sorted(jarak), str(jarak))
+            cek("semua di dalam radius", all(j <= 10 for j in jarak), str(jarak))
+            cek("item memuat nama, kota, alamat, koordinat", all(
+                d.get("name") and d.get("city") and d.get("address") and isinstance(d.get("lat"), float) and isinstance(d.get("lng"), float)
+                for d in data
+            ), str(data[:1]))
+            kecil = c.get(url, headers=HP35, params={**monas, "radiusKm": 1}).json()
+            cek("radius 1 km lebih sedikit dari 10 km", len(kecil) < len(data), f"{len(kecil)} vs {len(data)}")
+            luas = c.get(url, headers=HP35, params={**monas, "radiusKm": 50}).json()
+            kota = {d.get("city") for d in luas}
+            cek("radius 50 km mencakup Jakarta dan Tangerang", any("Tangerang" in k for k in kota) and any("Jakarta" in k for k in kota), str(kota))
+            jauh = c.get(url, headers=HP35, params={"lat": -7.2575, "lng": 112.7521, "radiusKm": 50})
+            cek("Surabaya: di luar cakupan -> daftar kosong", jauh.status_code == 200 and jauh.json() == [], str(jauh.text)[:80])
+            cek("radius 0 -> 422", c.get(url, headers=HP35, params={**monas, "radiusKm": 0}).status_code == 422)
+            cek("radius 51 -> 422", c.get(url, headers=HP35, params={**monas, "radiusKm": 51}).status_code == 422)
+            cek("lat di luar rentang -> 422", c.get(url, headers=HP35, params={"lat": 120, "lng": 106.8, "radiusKm": 5}).status_code == 422)
+            cek("tanpa lat/lng -> 422", c.get(url, headers=HP35).status_code == 422)
+            cek("radius default 10 km", c.get(url, headers=HP35, params=monas).json() == data)
+            cek("tanpa token -> 401", c.get(url, params=monas).status_code == 401)
+        except Exception as exc:  # noqa: BLE001
+            cek("faskes", False, f"{type(exc).__name__}: {exc}")
+
     print("\n" + "=" * 64)
     print(f"HASIL: {lolos} lolos, {gagal} gagal")
     print("=" * 64)

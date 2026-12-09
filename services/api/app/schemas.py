@@ -85,6 +85,16 @@ class DoctorOut(BaseModel):
     bio: Optional[str] = None
 
 
+class FacilityOut(BaseModel):
+    id: str
+    name: str
+    city: str
+    address: str
+    lat: float
+    lng: float
+    distanceKm: float
+
+
 # ─────────────────────────────────────────────────────────────
 # Booking konsultasi
 # ─────────────────────────────────────────────────────────────
