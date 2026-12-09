@@ -69,12 +69,12 @@ describe('hero dan aksi cepat', () => {
     expect(navigate).toHaveBeenCalledWith('ScanTab');
   });
 
-  test('Konsultasi membuka daftar dokter dan FAQ membuka Bantuan', async () => {
+  test('Konsultasi membuka daftar dokter dan Faskes Terdekat membuka daftar faskes', async () => {
     const { renderer, navigate } = await renderHome();
     await press(renderer, 'Konsultasi');
     expect(navigate).toHaveBeenCalledWith('ConsultationTab', { screen: 'DoctorList' });
-    await press(renderer, 'FAQ');
-    expect(navigate).toHaveBeenCalledWith('ProfileTab', { screen: 'Help' });
+    await press(renderer, 'Faskes Terdekat');
+    expect(navigate).toHaveBeenCalledWith('Facilities');
   });
 
   test('Jadwal Saya membuka tab Jadwal', async () => {
@@ -83,10 +83,10 @@ describe('hero dan aksi cepat', () => {
     expect(navigate).toHaveBeenCalledWith('ScheduleTab', { screen: 'MyAppointments' });
   });
 
-  test('aksi cepat 2x2 berurutan: Konsultasi, Jadwal Saya, Riwayat, FAQ', async () => {
+  test('aksi cepat 2x2 berurutan: Konsultasi, Jadwal Saya, Riwayat, Faskes Terdekat', async () => {
     const { renderer } = await renderHome();
     const text = screenText(renderer);
-    const order = ['Konsultasi', 'Jadwal Saya', 'Riwayat', 'FAQ'].map((l) => text.indexOf(l));
+    const order = ['Konsultasi', 'Jadwal Saya', 'Riwayat', 'Faskes Terdekat'].map((l) => text.indexOf(l));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
   });

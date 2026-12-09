@@ -1,5 +1,5 @@
 /**
- * Empat aksi cepat di Home (grid 2x2): Konsultasi, Jadwal Saya, Riwayat, FAQ.
+ * Empat aksi cepat di Home (grid 2x2): Konsultasi, Jadwal Saya, Riwayat, Faskes Terdekat.
  *
  * @format
  */
@@ -14,7 +14,7 @@ interface HomeQuickActionsProps {
   onConsult: () => void;
   onSchedule: () => void;
   onHistory: () => void;
-  onFaq: () => void;
+  onFacilities: () => void;
 }
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -23,21 +23,29 @@ export const HomeQuickActions: React.FC<HomeQuickActionsProps> = ({
   onConsult,
   onSchedule,
   onHistory,
-  onFaq,
+  onFacilities,
 }) => {
   const items: Array<{ label: string; icon: IconName; onPress: () => void }> = [
-    { label: 'Konsultasi', icon: 'chatbubble-ellipses-outline', onPress: onConsult },
+    {
+      label: 'Konsultasi',
+      icon: 'chatbubble-ellipses-outline',
+      onPress: onConsult,
+    },
     { label: 'Jadwal Saya', icon: 'calendar-outline', onPress: onSchedule },
     { label: 'Riwayat', icon: 'time-outline', onPress: onHistory },
-    { label: 'FAQ', icon: 'help-circle-outline', onPress: onFaq },
+    {
+      label: 'Faskes Terdekat',
+      icon: 'location-outline',
+      onPress: onFacilities,
+    },
   ];
   const rows = [items.slice(0, 2), items.slice(2, 4)];
 
   return (
     <View style={styles.grid}>
-      {rows.map((row) => (
+      {rows.map(row => (
         <View key={row[0].label} style={styles.row}>
-          {row.map((item) => (
+          {row.map(item => (
             <Card key={item.label} onPress={item.onPress} style={styles.card}>
               <View style={styles.iconWrap}>
                 <Ionicons name={item.icon} size={22} color={Colors.link} />

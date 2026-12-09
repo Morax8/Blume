@@ -15,6 +15,7 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ScanTabButton } from '../components/navigation/ScanTabButton';
+import { FacilitiesScreen } from '../screens/home/FacilitiesScreen';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { HistoryDetailScreen } from '../screens/home/HistoryDetailScreen';
 import { CameraScanScreen } from '../screens/scan/CameraScanScreen';
@@ -66,6 +67,7 @@ function HomeStackNavigator(): React.JSX.Element {
     <HomeStack.Navigator screenOptions={{ headerShown: false }}>
       <HomeStack.Screen name="Home" component={HomeScreen} />
       <HomeStack.Screen name="HistoryDetail" component={HistoryDetailScreen} />
+      <HomeStack.Screen name="Facilities" component={FacilitiesScreen} />
     </HomeStack.Navigator>
   );
 }

@@ -86,6 +86,22 @@ class Doctor(Base):
     user: Mapped["User | None"] = relationship(back_populates="doctor_profile")
 
 
+class Facility(Base):
+    """Faskes (rumah sakit) dengan poli kulit, untuk fitur Faskes Terdekat.
+
+    Data contoh untuk demo (Jakarta + Tangerang), koordinat perkiraan.
+    """
+
+    __tablename__ = "facilities"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(160))
+    city: Mapped[str] = mapped_column(String(60))
+    address: Mapped[str] = mapped_column(String(240))
+    lat: Mapped[float] = mapped_column(Float)
+    lng: Mapped[float] = mapped_column(Float)
+
+
 class Detection(Base):
     __tablename__ = "detections"
 

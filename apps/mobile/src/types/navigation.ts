@@ -46,6 +46,7 @@ export type MainTabParamList = {
 export type HomeStackParamList = {
   Home: undefined;
   HistoryDetail: { detectionId: string };
+  Facilities: undefined;
 };
 
 export type ScanStackParamList = {
