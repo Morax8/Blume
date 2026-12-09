@@ -73,6 +73,8 @@ jest.mock('react-native-image-picker', () => ({
 jest.mock('@react-native-community/geolocation', () => ({
   __esModule: true,
   default: { getCurrentPosition: jest.fn(), setRNConfiguration: jest.fn() },
+}));
+
 // Image resizer -> tidak memanggil modul native di Jest.
 jest.mock('@bam.tech/react-native-image-resizer', () => ({
   __esModule: true,
