@@ -14,6 +14,7 @@ jest.mock('react-native-vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('react-native-vision-camera', () => ({
   Camera: 'Camera',
   useCameraDevice: () => undefined,
+  useCameraFormat: () => undefined,
   useCameraPermission: () => ({
     hasPermission: true,
     requestPermission: jest.fn().mockResolvedValue(true),
@@ -66,4 +67,10 @@ jest.mock('react-native-keychain', () => {
 jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn().mockResolvedValue({ didCancel: true }),
   launchCamera: jest.fn().mockResolvedValue({ didCancel: true }),
+}));
+
+// Image resizer -> tidak memanggil modul native di Jest.
+jest.mock('@bam.tech/react-native-image-resizer', () => ({
+  __esModule: true,
+  default: { createResizedImage: jest.fn() },
 }));

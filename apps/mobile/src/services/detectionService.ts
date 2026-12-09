@@ -6,14 +6,19 @@
 
 import api from './api';
 import { buildImageFormData } from '../utils/imageFormData';
+import { optimizeScanImage } from '../utils/optimizeScanImage';
 import type { DetectionHistoryItem, DetectionResult } from '../types/detection';
 
 export const detectionService = {
   /** POST /detection (multipart) -> hasil diagnosa AI */
   async uploadPhoto(imageUri: string): Promise<DetectionResult> {
-    const formData = buildImageFormData(imageUri);
+    const optimizedUri = await optimizeScanImage(imageUri);
+    const formData = buildImageFormData(optimizedUri);
     const { data } = await api.post<DetectionResult>('/detection', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      // Upload dari jaringan seluler bisa jauh lebih lambat daripada request JSON.
+      // Foto sudah dikecilkan di kamera/picker; ini hanya pengaman tambahan.
+      timeout: 180000,
     });
     return data;
   },

@@ -6,9 +6,13 @@
  */
 
 export function buildImageFormData(imageUri: string): FormData {
-  const filename = imageUri.split('/').pop() ?? 'photo.jpg';
-  const match = /\.(\w+)$/.exec(filename);
-  const type = match ? `image/${match[1].toLowerCase()}` : 'image/jpeg';
+  const rawName = imageUri.split('/').pop()?.split(/[?#]/)[0] || 'photo.jpg';
+  const match = /\.(\w+)$/.exec(rawName);
+  const extension = match?.[1].toLowerCase();
+  const filename = extension ? rawName : `${rawName}.jpg`;
+  const type = !extension || extension === 'jpg' || extension === 'jpeg'
+    ? 'image/jpeg'
+    : `image/${extension}`;
 
   const formData = new FormData();
   formData.append(
