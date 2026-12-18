@@ -530,7 +530,7 @@ export const ChatRoomScreen: React.FC<Props> = ({ route, navigation }) => {
     // jadi tidak perlu offset tinggi pita.
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <BandScreen
         level="sub"

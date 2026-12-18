@@ -120,10 +120,11 @@ export const OtpScreen: React.FC<Props> = ({ navigation, route }) => {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior="padding">
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets>
         {/* Brand di atas latar hijau layar */}
         <View style={[styles.hero, { paddingTop: insets.top + 42 }]}>
           <Text style={styles.brandTitle}>Blume</Text>

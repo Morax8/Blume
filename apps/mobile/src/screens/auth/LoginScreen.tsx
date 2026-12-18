@@ -9,7 +9,6 @@ import React, { useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -71,12 +70,13 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior="padding">
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets>
         {/* Brand di atas latar hijau layar */}
-        <View style={[styles.hero, { paddingTop: insets.top + 42 }]}>
+        <View style={[styles.hero, { paddingTop: insets.top + 32 }]}>
           <Text style={styles.brandTitle}>Blume</Text>
           <Text style={styles.brandTagline}>
             Deteksi penyakit kulit lebih awal
@@ -84,7 +84,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         </View>
 
         {/* Sheet putih berisi form, menumpuk latar hijau */}
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + Spacing.xl }]}>
           <Text style={styles.title}>
             Selamat Datang{' '}
             <Ionicons name="hand-left-outline" size={30} color={Colors.text} />
@@ -154,13 +154,12 @@ const styles = StyleSheet.create({
   },
   sheet: {
     flexGrow: 1,
-    minHeight: 677,
     backgroundColor: Colors.canvas,
     borderTopLeftRadius: BorderRadius.sheet,
     borderTopRightRadius: BorderRadius.sheet,
     marginTop: -BorderRadius.sheet,
     paddingHorizontal: 30,
-    paddingTop: 110,
+    paddingTop: 40,
     paddingBottom: Spacing.xl,
   },
   title: {

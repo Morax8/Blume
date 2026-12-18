@@ -8,7 +8,6 @@
 import React from 'react';
 import {
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
 } from 'react-native';
@@ -38,7 +37,7 @@ export const SubScreen: React.FC<SubScreenProps> = ({
     // jadi tidak perlu offset tinggi pita.
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <BandScreen
         level={onBack ? 'sub' : 'root'}
@@ -48,6 +47,7 @@ export const SubScreen: React.FC<SubScreenProps> = ({
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={[
             styles.content,
             { paddingBottom: insets.bottom + Spacing.xl },

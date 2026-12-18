@@ -4,8 +4,9 @@
  * @format
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -15,6 +16,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors, FontFamily, FontSize, Spacing } from '../../utils/constants';
 
 interface InputProps extends TextInputProps {
@@ -31,18 +33,47 @@ export const Input: React.FC<InputProps> = ({
   error,
   containerStyle,
   style,
+  secureTextEntry,
   ...rest
-}) => (
-  <View style={[styles.container, containerStyle]}>
-    {label ? <Text style={styles.label}>{label}</Text> : null}
-    <TextInput
-      style={[styles.input, error ? styles.inputError : null, style]}
-      placeholderTextColor={Colors.textPlaceholder}
-      {...rest}
-    />
-    {error ? <Text style={styles.errorText}>{error}</Text> : null}
-  </View>
-);
+}) => {
+  const [hidden, setHidden] = useState(Boolean(secureTextEntry));
+
+  return (
+    <View style={[styles.container, containerStyle]}>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <View style={styles.inputWrap}>
+        <TextInput
+          style={[
+            styles.input,
+            secureTextEntry ? styles.inputWithToggle : null,
+            error ? styles.inputError : null,
+            style,
+          ]}
+          placeholderTextColor={Colors.textPlaceholder}
+          secureTextEntry={secureTextEntry ? hidden : false}
+          {...rest}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setHidden(prev => !prev)}
+            hitSlop={8}
+            style={styles.eyeButton}
+            accessibilityRole="button"
+            accessibilityLabel={
+              hidden ? 'Tampilkan password' : 'Sembunyikan password'
+            }>
+            <Ionicons
+              name={hidden ? 'eye-outline' : 'eye-off-outline'}
+              size={22}
+              color={Colors.textSecondary}
+            />
+          </Pressable>
+        ) : null}
+      </View>
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -53,6 +84,10 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.semiBold,
     color: Colors.text,
     marginBottom: Spacing.xs + 2,
+  },
+  inputWrap: {
+    position: 'relative',
+    justifyContent: 'center',
   },
   input: {
     // Figma: fill off-white, border rose, pill radius 50.
@@ -65,6 +100,16 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: FontFamily.regular,
     color: Colors.text,
+  },
+  inputWithToggle: {
+    paddingRight: 48,
+  },
+  eyeButton: {
+    position: 'absolute',
+    right: 14,
+    height: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   inputError: {
     borderColor: Colors.error,

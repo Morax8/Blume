@@ -14,8 +14,8 @@ Aplikasi deteksi kondisi kulit berbasis **React Native (bare CLI, TypeScript)** 
 ## Tautan Penting
 
 - **Repository**: <https://github.com/Morax8/Blume>
-- **Release APK (Signed Release v1.0.3)**: <https://github.com/Morax8/Blume/releases/download/v1.0.3/Blume-v1.0.3.apk>
-- **Halaman Release**: <https://github.com/Morax8/Blume/releases/tag/v1.0.3>
+- **Release APK (Signed Release v1.1.0)**: <https://github.com/Morax8/Blume/releases/download/v1.1.0/Blume-v1.1.0.apk>
+- **Halaman Release**: <https://github.com/Morax8/Blume/releases/tag/v1.1.0>
 - **Live Backend API (HTTPS)**: <https://157-20-97-13.sslip.io/health>
 
 ## Kredensial Demo (Akun Uji)

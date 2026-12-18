@@ -38,6 +38,8 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
   const { hasPermission, requestPermission } = useCameraPermission();
   const cameraRef = useRef<Camera>(null);
   const [capturing, setCapturing] = useState(false);
+  const [flashOn, setFlashOn] = useState(false);
+  const supportsFlash = Boolean(device?.hasFlash || device?.hasTorch);
 
   useEffect(() => {
     if (!hasPermission) {
@@ -51,7 +53,9 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
     }
     setCapturing(true);
     try {
-      const photo = await cameraRef.current.takePhoto({ flash: 'off' });
+      const photo = await cameraRef.current.takePhoto({
+        flash: flashOn && device?.hasFlash ? 'on' : 'off',
+      });
       navigation.navigate('ScanResult', { imageUri: `file://${photo.path}` });
     } catch {
       Alert.alert('Gagal', 'Tidak dapat mengambil foto. Coba lagi.');
@@ -127,6 +131,7 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
         format={format}
         isActive={true}
         photo={true}
+        torch={flashOn && device?.hasTorch ? 'on' : 'off'}
         photoQualityBalance="balanced"
       />
 
@@ -161,6 +166,25 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
             disabled={capturing}
             style={[styles.shutter, capturing && styles.shutterDisabled]}>
             <View style={styles.shutterInner} />
+          </Pressable>
+
+          {/* Tombol flash / senter kamera */}
+          <Pressable
+            onPress={() => setFlashOn(prev => !prev)}
+            disabled={!supportsFlash}
+            hitSlop={8}
+            style={[
+              styles.galleryButton,
+              flashOn && styles.flashButtonActive,
+              !supportsFlash && styles.shutterDisabled,
+            ]}
+            accessibilityLabel={flashOn ? 'Matikan flash' : 'Nyalakan flash'}
+            accessibilityState={{ selected: flashOn }}>
+            <Ionicons
+              name={flashOn ? 'flash' : 'flash-off-outline'}
+              size={24}
+              color={Colors.white}
+            />
           </Pressable>
         </View>
       </View>
@@ -249,6 +273,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.overlayLight,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  flashButtonActive: {
+    backgroundColor: Colors.primary,
   },
   shutter: {
     width: 72,
