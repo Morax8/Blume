@@ -10,7 +10,8 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -29,6 +30,8 @@ type Props = NativeStackScreenProps<ScanStackParamList, 'CameraScan'>;
 
 export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const device = useCameraDevice('back');
   // Model memakai input 320px; foto 1280px sudah lebih dari cukup dan jauh
   // lebih ringan di-upload daripada foto native 12–50 MP.
@@ -40,6 +43,20 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
   const [capturing, setCapturing] = useState(false);
   const [flashOn, setFlashOn] = useState(false);
   const supportsFlash = Boolean(device?.hasFlash || device?.hasTorch);
+  const cameraActive = isFocused && appActive;
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      setAppActive(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!cameraActive && flashOn) {
+      setFlashOn(false);
+    }
+  }, [cameraActive, flashOn]);
 
   useEffect(() => {
     if (!hasPermission) {
@@ -56,6 +73,7 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
       const photo = await cameraRef.current.takePhoto({
         flash: flashOn && device?.hasFlash ? 'on' : 'off',
       });
+      setFlashOn(false);
       navigation.navigate('ScanResult', { imageUri: `file://${photo.path}` });
     } catch {
       Alert.alert('Gagal', 'Tidak dapat mengambil foto. Coba lagi.');
@@ -129,9 +147,9 @@ export const CameraScanScreen: React.FC<Props> = ({ navigation }) => {
         style={StyleSheet.absoluteFill}
         device={device}
         format={format}
-        isActive={true}
+        isActive={cameraActive}
         photo={true}
-        torch={flashOn && device?.hasTorch ? 'on' : 'off'}
+        torch={cameraActive && flashOn && device?.hasTorch ? 'on' : 'off'}
         photoQualityBalance="balanced"
       />
 
