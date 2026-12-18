@@ -24,10 +24,12 @@ let fallbackWarned = false;
 function warnFallback(reason: unknown): void {
   if (!fallbackWarned) {
     fallbackWarned = true;
-    console.warn(
-      '[secureStorage] Keychain tidak tersedia, fallback ke AsyncStorage:',
-      reason,
-    );
+    if (__DEV__) {
+      console.warn(
+        '[secureStorage] Keychain tidak tersedia, fallback ke AsyncStorage:',
+        reason,
+      );
+    }
   }
 }
 

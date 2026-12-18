@@ -16,7 +16,7 @@ import axios from 'axios';
 
 /** Pesan saat backend tidak dapat dihubungi sama sekali. */
 const NETWORK_UNREACHABLE =
-  'Tidak bisa menghubungi server. Pastikan backend jalan di port 3000';
+  'Tidak bisa menghubungi server. Periksa koneksi internet Anda dan coba lagi';
 
 /**
  * Kembalikan pesan error yang siap ditampilkan ke pengguna.

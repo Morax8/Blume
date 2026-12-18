@@ -21,6 +21,8 @@ local.properties
 .cxx/
 *.keystore
 !debug.keystore
+*.jks
+keystore.properties
 .kotlin/
 
 # ── iOS ──

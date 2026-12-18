@@ -15,6 +15,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from PIL import Image, ImageOps
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -69,10 +71,10 @@ def to_detection_result(row: Detection, base_url: str) -> DetectionResult:
 
 
 def to_history_item(row: Detection, base_url: str) -> DetectionHistoryItem:
-    """Konversi baris Detection -> item ringkas untuk list riwayat."""
+    """Konversi baris Detection -> item ringkas untuk list riwayat (pakai thumbnail)."""
     return DetectionHistoryItem(
         id=row.id,
-        imageUrl=f"{base_url}/uploads/{row.image_path}",
+        imageUrl=f"{base_url}/api/detection/thumb/{Path(row.image_path).name}",
         diseaseName=row.disease_name,
         confidence=row.confidence,
         isHealthy=row.is_healthy,
@@ -157,10 +159,13 @@ def _detach_from_appointments(db: Session, detection_ids: list[str]) -> None:
 
 
 def _unlink_images(names: list[str]) -> None:
-    """Hapus file gambar dari UPLOAD_DIR; kegagalan hanya di-log (DB sudah bersih)."""
+    """Hapus file gambar + thumbnail-nya dari UPLOAD_DIR; kegagalan hanya di-log."""
+    upload_dir = Path(settings.UPLOAD_DIR)
+    thumbs_dir = upload_dir / "thumbs"
     for name in names:
         try:
-            (Path(settings.UPLOAD_DIR) / name).unlink(missing_ok=True)
+            (upload_dir / name).unlink(missing_ok=True)
+            (thumbs_dir / f"{Path(name).stem}.jpg").unlink(missing_ok=True)
         except OSError:
             logger.warning("Gagal menghapus file gambar %s", name)
 
@@ -197,6 +202,39 @@ def list_history(
     return [to_history_item(r, base) for r in rows]
 
 
+@router.get("/thumb/{filename}")
+def get_thumbnail(filename: str):
+    """Sajikan thumbnail JPEG 160x160 (di-cache di disk) agar list riwayat ringan."""
+    safe_name = Path(filename).name
+    if not safe_name or safe_name != filename or "/" in filename or "\\" in filename:
+        raise HTTPException(status_code=400, detail="Nama file tidak valid")
+
+    upload_dir = Path(settings.UPLOAD_DIR)
+    src = upload_dir / safe_name
+    if not src.is_file():
+        raise HTTPException(status_code=404, detail="Gambar tidak ditemukan")
+
+    thumbs_dir = upload_dir / "thumbs"
+    thumb_path = thumbs_dir / f"{src.stem}.jpg"
+    cache_headers = {"Cache-Control": "public, max-age=86400"}
+
+    if thumb_path.is_file():
+        return FileResponse(thumb_path, media_type="image/jpeg", headers=cache_headers)
+
+    try:
+        thumbs_dir.mkdir(parents=True, exist_ok=True)
+        with Image.open(src) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((160, 160))
+            tmp_path = thumbs_dir / f"{src.stem}.{uuid4().hex[:8]}.tmp.jpg"
+            im.save(tmp_path, format="JPEG", quality=72, optimize=True)
+            tmp_path.replace(thumb_path)
+        return FileResponse(thumb_path, media_type="image/jpeg", headers=cache_headers)
+    except Exception:  # noqa: BLE001 — fallback ke file asli jika Pillow gagal
+        logger.warning("Gagal membuat thumbnail untuk %s, fallback ke asli", safe_name)
+        return FileResponse(src, headers=cache_headers)
+
+
 @router.get("/{detection_id}", response_model=DetectionResult)
 def get_detection(
     detection_id: str,
@@ -224,10 +262,7 @@ def delete_detection(
     db.delete(row)
     db.commit()
 
-    # Hapus file gambar; abaikan kalau gagal (DB sudah bersih)
-    try:
-        (Path(settings.UPLOAD_DIR) / image_path).unlink(missing_ok=True)
-    except OSError:
-        logger.warning("Gagal menghapus file gambar %s", image_path)
+    # Hapus file gambar + thumbnail; abaikan kalau gagal (DB sudah bersih)
+    _unlink_images([image_path])
 
     return {"success": True}

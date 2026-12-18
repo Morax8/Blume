@@ -1,17 +1,49 @@
-# Blume 🌿
+# Blume
 
-Aplikasi deteksi penyakit kulit berbasis React Native + FastAPI + model deep learning 22 kelas.
+Aplikasi deteksi kondisi kulit berbasis **React Native (bare CLI, TypeScript)** + **FastAPI & Socket.IO** + **model deep learning hibrida ConvNeXt-Tiny & ViT-B/16 (22 kelas)**.
 
-**Repo ini monorepo**: aplikasi mobile, backend, dan artefak model ada di satu tempat.
+## Kelompok 9 — IF670L Cross Mobile Platform (UMN 2026)
 
-## Struktur
+| Nama | NIM | Peran |
+|---|---|---|
+| Aditya Zianur Rahman Setiadi | 00000128409 | Full Stack |
+| Gerald Alfons Nathaniel Werdiyanto | 00000119185 | Full Stack |
+| Citra Nandariani Intanputri | 00000076059 | UI/UX, Laporan |
+| Alexa Zeta Yudhadinatha | 00000061034 | UI/UX, Frontend, Aset UI |
 
-```
+## Tautan Penting
+
+- **Repository**: <https://github.com/Morax8/Blume>
+- **Release APK (Signed Release v1.0.3)**: <https://github.com/Morax8/Blume/releases/download/v1.0.3/Blume-v1.0.3.apk>
+- **Halaman Release**: <https://github.com/Morax8/Blume/releases/tag/v1.0.3>
+- **Live Backend API (HTTPS)**: <https://157-20-97-13.sslip.io/health>
+
+## Kredensial Demo (Akun Uji)
+
+| Peran | Email | Password |
+|---|---|---|
+| Pasien (Demo) | `demo@blume.id` | `demo1234` |
+| Dokter | `anindya@blume.id` | `dokter1234` |
+
+*(Akun di atas adalah akun uji/seed untuk demo dan pengujian, bukan akun atau password asli anggota.)*
+
+## Fitur Utama
+
+- **Deteksi AI 22 Kelas Kondisi Kulit**: foto kamera (`react-native-vision-camera`) atau galeri, kompresi otomatis sebelum upload (`@bam.tech/react-native-image-resizer`), hasil prediksi, tingkat keyakinan, tingkat keparahan, deskripsi, dan rekomendasi.
+- **Riwayat Pemindaian**: daftar riwayat tervirtualisasi (`FlatList`) dengan thumbnail ringan yang di-cache server (`/api/detection/thumb/:filename`) serta halaman detail.
+- **Konsultasi & Booking Dokter**: slot 30 menit (09.00–16.30 WIB) dengan pencegahan tabrakan slot (unique index + HTTP 409).
+- **Chat Real-Time (Socket.IO)**: dibatasi pada jendela sesi booking yang aktif.
+- **Portal Dokter**: jadwal praktik mingguan, tanggal tutup, detail janji temu, catatan konsultasi format **SOAP**, dan pusat notifikasi.
+- **Faskes Terdekat**: pencarian fasilitas kesehatan berbasis GPS (`@react-native-community/geolocation`), filter radius 5/10/20/50 km, dan navigasi rute ke Google Maps.
+
+## Struktur Monorepo
+
+```text
 Blume/
 ├── apps/mobile/          React Native app (Android + iOS)
-├── services/api/         Backend FastAPI + python-socketio
-├── ml/                   Notebook, generator artefak, checkpoint model
-├── docs/                 Planning & dokumentasi
+├── services/api/         Backend FastAPI + python-socketio + SQLAlchemy (SQLite)
+├── ml/                   Notebook pelatihan, generator artefak, checkpoint model
+├── docs/                 Planning & dokumentasi deployment
 └── scripts/              Script bantu
 ```
 
@@ -19,103 +51,109 @@ Blume/
 
 | Tool | Versi |
 |---|---|
-| Node.js | ≥ 22.11 |
-| JDK | 17 atau 21 (24 belum ideal untuk RN) |
+| Node.js | >= 22.11 |
+| JDK | 17 atau 21 |
 | Android SDK | platform 37, NDK 27.1 |
-| Python | ≥ 3.11 |
+| Python | >= 3.11 |
 | Git | terbaru |
 
-## Quick start
+## Menjalankan Proyek Secara Lokal
 
-### 1. Mobile app
+### 1. Clone repository
 
 ```bash
-cd apps/mobile
-npm install
-cp .env.example .env        # isi API_BASE_URL & SOCKET_URL
-npm run android             # butuh emulator / HP tersambung
+git clone https://github.com/Morax8/Blume.git
+cd Blume
 ```
 
-### 2. Backend API
+### 2. Backend API (`services/api`)
 
 ```bash
 cd services/api
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-uvicorn app.main:app --reload --port 3000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 3000
 ```
 
-Cek: <http://localhost:3000/health>
+Cek health: <http://localhost:3000/health>
 
-Backend punya **2 mode**:
+Backend mendukung **2 mode**:
 
 | Mode | Syarat | Perilaku |
 |---|---|---|
-| `demo` | tanpa `torch` / tanpa file `.pt` | prediksi dummy deterministik — alur tetap bisa dites |
-| `real` | `pip install -r requirements-ml.txt` + `.pt` ada | model v3 asli (89.57% val acc) |
+| `demo` | tanpa `torch` / tanpa file `.pt` | prediksi dummy deterministik — seluruh alur tetap bisa dites |
+| `real` | `pip install -r requirements-ml.txt` + `ml/models/best_skindex_v5_320.pt` | model hibrida asli (89,57% val acc, 22 kelas) |
 
-Install PyTorch CPU-only (hemat ~2 GB):
+Install PyTorch CPU-only (lebih hemat ruang):
 
 ```bash
 pip install -r requirements-ml.txt --index-url https://download.pytorch.org/whl/cpu
 ```
 
-### 3. Model ML
-
-Checkpoint **tidak di-commit** (460 MB). Ambil dari salah satu:
-
-- Kaggle Dataset / output notebook → taruh di `ml/models/best_skindex_v5_320.pt`
-- GitHub Release asset repo ini → `wget` lalu taruh di path yang sama
-
-Regenerate metadata kelas (kalau deskripsi penyakit diubah):
+### 3. Mobile App (`apps/mobile`)
 
 ```bash
-python ml/gen_artifacts.py
-# output → services/api/app/ml/artifacts/
+cd apps/mobile
+npm install
+cp .env.example .env
 ```
 
-## API
+Isi `apps/mobile/.env`:
+- Untuk backend produksi HTTPS:
+  ```env
+  API_BASE_URL=https://157-20-97-13.sslip.io/api
+  SOCKET_URL=https://157-20-97-13.sslip.io
+  API_TIMEOUT=60000
+  ```
+- Untuk backend lokal di emulator Android (`10.0.2.2` = localhost host):
+  ```env
+  API_BASE_URL=http://10.0.2.2:3000/api
+  SOCKET_URL=http://10.0.2.2:3000
+  API_TIMEOUT=60000
+  ```
 
-Base URL: `http://<host>:3000/api` · Socket: `http://<host>:3000` (path `/socket.io`)
+Jalankan aplikasi atau pengujian:
 
-| Method | Endpoint | Auth |
-|---|---|---|
-| POST | `/auth/register` | — |
-| POST | `/auth/login` | — |
-| GET | `/auth/profile` | ✅ |
-| PATCH | `/auth/profile` | ✅ |
-| POST | `/detection` | ✅ |
-| GET | `/detection/history` | ✅ |
-| GET | `/detection/:id` | ✅ |
-| DELETE | `/detection/:id` | ✅ |
-| GET | `/doctors` | ✅ |
-| GET | `/doctors/:id` | ✅ |
-| POST | `/chat/rooms` | ✅ |
-| GET | `/chat/:roomId/messages` | ✅ |
-| GET | `/health` | — |
-| POST | `/auth/change-password` | ✅ |
-| POST | `/auth/avatar` | ✅ |
-| DELETE | `/auth/account` | ✅ |
-| DELETE | `/detection` | ✅ |
-
-Socket events: `joinRoom`, `leaveRoom`, `sendMessage` → `receiveMessage`
-
-## Emulator Android
-
-`10.0.2.2` = `localhost` mesin host dari dalam emulator.
-
-```env
-API_BASE_URL=http://10.0.2.2:3000/api
-SOCKET_URL=http://10.0.2.2:3000
+```bash
+npm run android           # jalankan di emulator / perangkat USB
+npm test -- --runInBand   # jalankan 38 test suite (254 unit/component test)
+npx tsc --noEmit          # pengecekan tipe TypeScript
 ```
 
-## Dokumentasi
+### 4. Build Release APK (Android)
+
+```bash
+cd apps/mobile/android
+./gradlew assembleRelease
+# Output: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+```
+
+*(Untuk signing rilis produksi, letakkan keystore di `apps/mobile/android/app/` dan konfigurasi `apps/mobile/android/keystore.properties` yang diabaikan oleh `.gitignore`.)*
+
+## Ringkasan Endpoint API
+
+Base URL: `<HOST>/api` · Socket.IO: `<HOST>` (path `/socket.io`)
+
+| Grup | Endpoint Utama |
+|---|---|
+| Health | `GET /health` |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET/PATCH /auth/profile`, `POST /auth/change-password`, `POST /auth/avatar`, `DELETE /auth/account` |
+| Deteksi AI | `POST /detection`, `GET /detection/history`, `GET /detection/thumb/:filename`, `GET/DELETE /detection/:id`, `DELETE /detection` |
+| Dokter & Booking | `GET /doctors`, `GET /doctors/:id`, `GET /doctors/:id/slots`, `POST/GET /appointments`, `PATCH /appointments/:id/cancel` |
+| Chat Real-Time | `POST /chat/rooms`, `GET /chat/:roomId/messages`, Socket events: `joinRoom`, `leaveRoom`, `sendMessage` -> `receiveMessage` |
+| Portal Dokter | `GET/PUT /doctor/schedule`, `POST/DELETE /doctor/closures`, `GET /doctor/appointments`, `PUT/POST /doctor/appointments/:id/note` |
+| Notifikasi | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `POST /notifications/read-all` |
+| Faskes Terdekat | `GET /facilities/nearby` |
+
+## Dokumentasi Tambahan
 
 - [`docs/PLANNING.md`](docs/PLANNING.md) — roadmap, keputusan stack, risiko
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — panduan deployment backend
 - [`services/api/README.md`](services/api/README.md) — detail backend
 
 ## Lisensi
 
-Proyek akademik — Universitas (Semester 5, mata kuliah MCP & Deep Learning).
+Proyek akademik — Universitas Multimedia Nusantara (Semester 5, mata kuliah IF670L Cross Mobile Platform).

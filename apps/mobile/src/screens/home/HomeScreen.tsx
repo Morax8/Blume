@@ -7,10 +7,9 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
   BackHandler,
+  FlatList,
   Platform,
-  type ScrollViewInstance,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   ToastAndroid,
@@ -54,7 +53,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const [history, setHistory] = useState<DetectionHistoryItem[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const scrollRef = useRef<ScrollViewInstance>(null);
+  const listRef = useRef<FlatList<DetectionHistoryItem>>(null);
   const historyY = useRef(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -167,64 +166,77 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         />
       }
     >
-      <ScrollView
-        ref={scrollRef}
+      <FlatList
+        ref={listRef}
+        data={loading ? [] : history}
+        keyExtractor={item => item.id}
+        renderItem={renderItem}
         contentContainerStyle={styles.content}
+        initialNumToRender={5}
+        maxToRenderPerBatch={5}
+        windowSize={5}
+        removeClippedSubviews={Platform.OS === 'android'}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }
-      >
-        <HomeHeroCard onScan={() => navigation.navigate('ScanTab')} />
+        ListHeaderComponent={
+          <>
+            <HomeHeroCard onScan={() => navigation.navigate('ScanTab')} />
 
-        <HomeQuickActions
-          onConsult={goToDoctorList}
-          onSchedule={() =>
-            navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })
-          }
-          onHistory={() =>
-            scrollRef.current?.scrollTo({ y: historyY.current, animated: true })
-          }
-          onFacilities={() => navigation.navigate('Facilities')}
-        />
+            <HomeQuickActions
+              onConsult={goToDoctorList}
+              onSchedule={() =>
+                navigation.navigate('ScheduleTab', { screen: 'MyAppointments' })
+              }
+              onHistory={() =>
+                listRef.current?.scrollToOffset({
+                  offset: historyY.current,
+                  animated: true,
+                })
+              }
+              onFacilities={() => navigation.navigate('Facilities')}
+            />
 
-        <View
-          style={styles.historySection}
-          onLayout={e => {
-            historyY.current = e.nativeEvent.layout.y;
-          }}
-        >
-          <Text style={styles.sectionTitle}>Riwayat Deteksi</Text>
+            <View
+              style={styles.historySection}
+              onLayout={e => {
+                historyY.current = e.nativeEvent.layout.y;
+              }}
+            >
+              <Text style={styles.sectionTitle}>Riwayat Deteksi</Text>
 
-          {loading ? <LoadingSpinner /> : null}
-          {!loading && error ? (
-            <Text style={styles.errorText}>{error}</Text>
-          ) : null}
-          {!loading && !error && history.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Ionicons
-                name="camera-outline"
-                size={40}
-                color={Colors.textSecondary}
-              />
-              <Text style={styles.emptyText}>
-                Belum ada riwayat. Scan kulitmu pertama kali!
-              </Text>
+              {loading ? <LoadingSpinner /> : null}
+              {!loading && error ? (
+                <Text style={styles.errorText}>{error}</Text>
+              ) : null}
+              {!loading && !error && history.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Ionicons
+                    name="camera-outline"
+                    size={40}
+                    color={Colors.textSecondary}
+                  />
+                  <Text style={styles.emptyText}>
+                    Belum ada riwayat. Scan kulitmu pertama kali!
+                  </Text>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-          {!loading ? history.map(item => renderItem({ item })) : null}
-        </View>
-
-        <HomeDoctorCarousel
-          doctors={doctors}
-          onBook={doctor =>
-            navigation.navigate('ConsultationTab', {
-              screen: 'Booking',
-              params: { doctorId: doctor.id, doctorName: doctor.name },
-            })
-          }
-          onSeeAll={goToDoctorList}
-        />
-      </ScrollView>
+          </>
+        }
+        ListFooterComponent={
+          <HomeDoctorCarousel
+            doctors={doctors}
+            onBook={doctor =>
+              navigation.navigate('ConsultationTab', {
+                screen: 'Booking',
+                params: { doctorId: doctor.id, doctorName: doctor.name },
+              })
+            }
+            onSeeAll={goToDoctorList}
+          />
+        }
+      />
     </BandScreen>
   );
 };
