@@ -93,6 +93,24 @@ test('tanggal tutup dipilih dan ikut tersimpan', async () => {
   expect(saveSchedule.mock.calls[0][0].closures).toEqual([target]);
 });
 
+test('tombol 24 Jam mengatur jadwal menjadi 00:00–24:00 dan bisa dimatikan kembali', async () => {
+  const renderer = await renderScreen();
+  await pressId(renderer, 'full-day-0');
+  await press(renderer, 'Simpan');
+  expect(saveSchedule.mock.calls[0][0].weekly[0]).toEqual({
+    weekday: 0,
+    start: '00:00',
+    end: '24:00',
+  });
+  await pressId(renderer, 'full-day-0');
+  await press(renderer, 'Simpan');
+  expect(saveSchedule.mock.calls[1][0].weekly[0]).toEqual({
+    weekday: 0,
+    start: '09:00',
+    end: '17:00',
+  });
+});
+
 test('error server ditampilkan', async () => {
   saveSchedule.mockRejectedValue(
     new AxiosError('x', 'ERR_BAD_REQUEST', undefined, undefined, {

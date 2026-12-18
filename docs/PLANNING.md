@@ -1,6 +1,6 @@
-# Blume — Planning & Stack (Status Akhir v1.1.0)
+# Blume — Planning & Stack (Status Akhir v1.1.1)
 
-> `[x]` = selesai, `[ ]` = ditunda / pengembangan lanjutan. Dokumen ini mencerminkan kondisi aktual rilis **Blume v1.1.0** (18 Desember 2026).
+> `[x]` = selesai, `[ ]` = ditunda / pengembangan lanjutan. Dokumen ini mencerminkan kondisi aktual rilis **Blume v1.1.1** (18 Desember 2026).
 
 ## Struktur Repo (Monorepo)
 
@@ -66,10 +66,11 @@ Blume/
     - `v1.0.2` — Faskes Terdekat (GPS)
     - `v1.0.3` — migrasi VPS IDCloudHost, thumbnail cache, `FlatList`, release keystore
     - `v1.1.0` — tombol flash kamera, toggle lihat password, perbaikan keyboard seluruh layar Android
+    - `v1.1.1` — opsi jadwal praktik dokter hingga 24 jam (`00:00`–`24:00` WIB)
 
 ## FASE 5 — Pengujian & Dokumentasi
 
-28. [x] **Mobile Jest** — 38 test suite, **254/254 test lolos** (~88% statement coverage, TypeScript 0 error)
+28. [x] **Mobile Jest** — 38 test suite, **255/255 test lolos** (~88% statement coverage, TypeScript 0 error)
 29. [x] **Verifikasi Deployment** — `verify_modal.py` **21/21 lolos** terhadap `https://157-20-97-13.sslip.io`
 30. [x] **Benchmark VPS** — 155/155 sukses, median 77–196 ms (endpoint JSON), scan AI median 1.053 ms, paralel 15,0 req/s, zero cold start
 31. [x] **Dokumentasi & Laporan Akhir** — `README.md`, `docs/DEPLOY.md`, `docs/PLANNING.md`, `services/api/README.md`, dan Final Report Kelompok 9

@@ -392,7 +392,7 @@ def _schedule_error(payload: PracticeScheduleIn, today: date) -> str | None:
         if start % booking.SLOT_MINUTES or end % booking.SLOT_MINUTES:
             return "Jam harus kelipatan 30 menit"
         if start < booking.EARLIEST_MIN or end > booking.LATEST_MIN:
-            return "Jam praktik harus antara 07:00 dan 21:00"
+            return "Jam praktik harus antara 00:00 dan 24:00"
         if end <= start:
             return "Jam selesai harus setelah jam mulai"
     last = today + timedelta(days=booking.MAX_CLOSURE_DAYS)

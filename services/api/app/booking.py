@@ -21,9 +21,9 @@ MAX_DAYS_AHEAD = 6  # hari ini + 6 hari
 # Jam praktik default (dokter yang belum mengatur jadwal): 09:00-17:00 WIB setiap hari.
 DEFAULT_START_MIN = 9 * 60
 DEFAULT_END_MIN = 17 * 60
-# Batas jam praktik yang boleh diatur dokter.
-EARLIEST_MIN = 7 * 60
-LATEST_MIN = 21 * 60
+# Batas jam praktik yang boleh diatur dokter (hingga 24 jam: 00:00–24:00 WIB).
+EARLIEST_MIN = 0
+LATEST_MIN = 24 * 60
 MAX_CLOSURE_DAYS = 30
 
 

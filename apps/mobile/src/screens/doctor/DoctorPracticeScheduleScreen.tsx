@@ -1,6 +1,6 @@
 /**
  * Jam praktik dokter: pola mingguan (aktif/libur + jam mulai/selesai per 30 menit,
- * 07:00-21:00 WIB) dan tanggal tutup sampai 30 hari ke depan.
+ * 00:00-24:00 WIB termasuk opsi 24 jam) dan tanggal tutup sampai 30 hari ke depan.
  * Booking yang sudah ada tidak berubah; hanya slot kosong yang ikut jadwal baru.
  *
  * @format
@@ -49,8 +49,8 @@ const DAY_NAMES = [
   'Minggu',
 ];
 const STEP = 30;
-const EARLIEST = 7 * 60;
-const LATEST = 21 * 60;
+const EARLIEST = 0;
+const LATEST = 24 * 60;
 const DEFAULT_START = 9 * 60;
 const DEFAULT_END = 17 * 60;
 const CLOSURE_DAYS = 31; // hari ini + 30 hari
@@ -208,13 +208,16 @@ export const DoctorPracticeScheduleScreen: React.FC<Props> = ({
 
       {rows.map((row, weekday) => {
         const rowInvalid = row.active && row.end <= row.start;
+        const isFullDay = row.start === EARLIEST && row.end === LATEST;
         return (
           <Card key={DAY_NAMES[weekday]} style={styles.dayCard}>
             <View style={styles.dayHeader}>
               <Text style={styles.dayName}>{DAY_NAMES[weekday]}</Text>
               <Text style={styles.dayRange}>
                 {row.active
-                  ? `${toHhmm(row.start)}–${toHhmm(row.end)}`
+                  ? isFullDay
+                    ? '24 Jam'
+                    : `${toHhmm(row.start)}–${toHhmm(row.end)}`
                   : 'Libur'}
               </Text>
               <Switch
@@ -226,38 +229,74 @@ export const DoctorPracticeScheduleScreen: React.FC<Props> = ({
               />
             </View>
             {row.active ? (
-              <View style={styles.timeRow}>
-                <Text style={styles.timeLabel}>Mulai</Text>
-                {stepper(
-                  `start-minus-${weekday}`,
-                  `Mulai ${DAY_NAMES[weekday]} lebih awal`,
-                  () => updateRow(weekday, { start: clamp(row.start - STEP) }),
-                  row.start <= EARLIEST,
-                )}
-                <Text style={styles.timeValue}>{toHhmm(row.start)}</Text>
-                {stepper(
-                  `start-plus-${weekday}`,
-                  `Mulai ${DAY_NAMES[weekday]} lebih siang`,
-                  () => updateRow(weekday, { start: clamp(row.start + STEP) }),
-                  row.start >= LATEST - STEP,
-                )}
-                <Text style={[styles.timeLabel, styles.timeLabelEnd]}>
-                  Selesai
-                </Text>
-                {stepper(
-                  `end-minus-${weekday}`,
-                  `Selesai ${DAY_NAMES[weekday]} lebih awal`,
-                  () => updateRow(weekday, { end: clamp(row.end - STEP) }),
-                  row.end <= EARLIEST + STEP,
-                )}
-                <Text style={styles.timeValue}>{toHhmm(row.end)}</Text>
-                {stepper(
-                  `end-plus-${weekday}`,
-                  `Selesai ${DAY_NAMES[weekday]} lebih sore`,
-                  () => updateRow(weekday, { end: clamp(row.end + STEP) }),
-                  row.end >= LATEST,
-                )}
-              </View>
+              <>
+                <View style={styles.timeRow}>
+                  <Text style={styles.timeLabel}>Mulai</Text>
+                  {stepper(
+                    `start-minus-${weekday}`,
+                    `Mulai ${DAY_NAMES[weekday]} lebih awal`,
+                    () => updateRow(weekday, { start: clamp(row.start - STEP) }),
+                    row.start <= EARLIEST,
+                  )}
+                  <Text style={styles.timeValue}>{toHhmm(row.start)}</Text>
+                  {stepper(
+                    `start-plus-${weekday}`,
+                    `Mulai ${DAY_NAMES[weekday]} lebih siang`,
+                    () => updateRow(weekday, { start: clamp(row.start + STEP) }),
+                    row.start >= LATEST - STEP,
+                  )}
+                  <Text style={[styles.timeLabel, styles.timeLabelEnd]}>
+                    Selesai
+                  </Text>
+                  {stepper(
+                    `end-minus-${weekday}`,
+                    `Selesai ${DAY_NAMES[weekday]} lebih awal`,
+                    () => updateRow(weekday, { end: clamp(row.end - STEP) }),
+                    row.end <= EARLIEST + STEP,
+                  )}
+                  <Text style={styles.timeValue}>{toHhmm(row.end)}</Text>
+                  {stepper(
+                    `end-plus-${weekday}`,
+                    `Selesai ${DAY_NAMES[weekday]} lebih sore`,
+                    () => updateRow(weekday, { end: clamp(row.end + STEP) }),
+                    row.end >= LATEST,
+                  )}
+                </View>
+                <View style={styles.quickRow}>
+                  <Pressable
+                    testID={`full-day-${weekday}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isFullDay }}
+                    accessibilityLabel={`Atur ${DAY_NAMES[weekday]} 24 jam`}
+                    onPress={() =>
+                      updateRow(
+                        weekday,
+                        isFullDay
+                          ? { start: DEFAULT_START, end: DEFAULT_END }
+                          : { start: EARLIEST, end: LATEST },
+                      )
+                    }
+                    style={[
+                      styles.fullDayChip,
+                      isFullDay && styles.fullDayChipActive,
+                    ]}
+                  >
+                    <Ionicons
+                      name="time-outline"
+                      size={14}
+                      color={isFullDay ? Colors.textOnSelected : Colors.link}
+                    />
+                    <Text
+                      style={[
+                        styles.fullDayText,
+                        isFullDay && styles.fullDayTextActive,
+                      ]}
+                    >
+                      24 Jam (00:00–24:00)
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
             ) : null}
             {rowInvalid ? (
               <Text style={styles.error}>
@@ -385,6 +424,30 @@ const styles = StyleSheet.create({
   },
   stepperDisabled: {
     backgroundColor: Colors.surfaceMuted,
+  },
+  quickRow: {
+    flexDirection: 'row',
+    marginTop: Spacing.sm,
+  },
+  fullDayChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs + 2,
+    borderRadius: BorderRadius.pill,
+    backgroundColor: Colors.secondary,
+  },
+  fullDayChipActive: {
+    backgroundColor: Colors.selected,
+  },
+  fullDayText: {
+    fontSize: FontSize.xs,
+    fontFamily: FontFamily.semiBold,
+    color: Colors.link,
+  },
+  fullDayTextActive: {
+    color: Colors.textOnSelected,
   },
   sectionTitle: {
     fontSize: FontSize.sm,

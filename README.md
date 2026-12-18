@@ -14,8 +14,8 @@ Aplikasi deteksi kondisi kulit berbasis **React Native (bare CLI, TypeScript)** 
 ## Tautan Penting
 
 - **Repository**: <https://github.com/Morax8/Blume>
-- **Release APK (Signed Release v1.1.0)**: <https://github.com/Morax8/Blume/releases/download/v1.1.0/Blume-v1.1.0.apk>
-- **Halaman Release**: <https://github.com/Morax8/Blume/releases/tag/v1.1.0>
+- **Release APK (Signed Release v1.1.1)**: <https://github.com/Morax8/Blume/releases/download/v1.1.1/Blume-v1.1.1.apk>
+- **Halaman Release**: <https://github.com/Morax8/Blume/releases/tag/v1.1.1>
 - **Live Backend API (HTTPS)**: <https://157-20-97-13.sslip.io/health>
 
 ## Kredensial Demo (Akun Uji)
@@ -31,7 +31,7 @@ Aplikasi deteksi kondisi kulit berbasis **React Native (bare CLI, TypeScript)** 
 
 - **Deteksi AI 22 Kelas Kondisi Kulit**: foto kamera (`react-native-vision-camera`) atau galeri, kompresi otomatis sebelum upload (`@bam.tech/react-native-image-resizer`), hasil prediksi, tingkat keyakinan, tingkat keparahan, deskripsi, dan rekomendasi.
 - **Riwayat Pemindaian**: daftar riwayat tervirtualisasi (`FlatList`) dengan thumbnail ringan yang di-cache server (`/api/detection/thumb/:filename`) serta halaman detail.
-- **Konsultasi & Booking Dokter**: slot 30 menit (09.00–16.30 WIB) dengan pencegahan tabrakan slot (unique index + HTTP 409).
+- **Konsultasi & Booking Dokter**: slot 30 menit (hingga 24 jam, `00:00`–`24:00` WIB sesuai jadwal dokter) dengan pencegahan tabrakan slot (unique index + HTTP 409).
 - **Chat Real-Time (Socket.IO)**: dibatasi pada jendela sesi booking yang aktif.
 - **Portal Dokter**: jadwal praktik mingguan, tanggal tutup, detail janji temu, catatan konsultasi format **SOAP**, dan pusat notifikasi.
 - **Faskes Terdekat**: pencarian fasilitas kesehatan berbasis GPS (`@react-native-community/geolocation`), filter radius 5/10/20/50 km, dan navigasi rute ke Google Maps.
@@ -119,7 +119,7 @@ Jalankan aplikasi atau pengujian:
 
 ```bash
 npm run android           # jalankan di emulator / perangkat USB
-npm test -- --runInBand   # jalankan 38 test suite (254 unit/component test)
+npm test -- --runInBand   # jalankan 38 test suite (255 unit/component test)
 npx tsc --noEmit          # pengecekan tipe TypeScript
 ```
 
