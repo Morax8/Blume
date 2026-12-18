@@ -1,116 +1,88 @@
-# Deploy backend Blume ke Modal
+# Deploy Backend Blume — VPS IDCloudHost (HTTPS)
 
-Backend produksi berjalan di **Modal** (serverless container), bukan Oracle VM.
-Alasannya: kapasitas Oracle A1 Flex selalu penuh saat provisioning, sedangkan
-Modal tidak butuh provisioning sama sekali dan menyediakan HTTPS otomatis.
+Backend produksi berjalan di **VPS Indonesia (IDCloudHost)** — Ubuntu 26.04 LTS, 2 vCPU, 2 GB RAM + 2 GB swap SSD, 20 GB disk — dengan **systemd** (selalu aktif 24/7, **zero cold start**) dan **Caddy** (sertifikat HTTPS Let's Encrypt otomatis + reverse proxy WebSocket Socket.IO).
 
-## URL
+> **Riwayat infrastruktur:** awalnya direncanakan di Oracle Cloud Always Free (gagal karena slot ARM habis), lalu sempat di-deploy di Modal.com (US), dan akhirnya dimigrasi ke VPS Indonesia (IDCloudHost) untuk menghilangkan cold start (~10,8 detik) dan memangkas median latensi dari ~1.000 ms menjadi ~77–196 ms.
 
+## URL Produksi
+
+```text
+https://157-20-97-13.sslip.io
 ```
-https://morax8--blume-backend-api.modal.run
-```
 
-Endpoint penting:
-- `GET  /health` — status + mode model
+Endpoint utama:
+- `GET  /health` — status server, mode model (`real`), jumlah kelas (`22`), database
 - `POST /api/auth/login`
 - `POST /api/detection` (multipart, field `image`)
 - `GET  /api/detection/history`
-- Socket.io di path `/socket.io`
+- `GET  /api/detection/thumb/{filename}` — thumbnail JPEG 160×160 (cached di disk, ~5 KB)
+- `GET  /api/facilities/nearby` — faskes terdekat berbasis GPS
+- Socket.IO di path `/socket.io` (WebSocket melalui Caddy)
 
-## Arsitektur deployment
+## Arsitektur Deployment
 
-```
-HP / emulator
+```text
+HP Android (Blume v1.1.0)
    │ HTTPS + WSS
    ▼
-Modal web endpoint (TLS otomatis)
-   ▼
-Container: uvicorn → Socket.io ASGIApp → FastAPI
-   ├── /root/app      kode backend (dari add_local_dir)
-   ├── /root/models   bobot PyTorch 440 MB (mount terpisah)
-   └── /data          Volume "blume-data"  ← satu-satunya data menetap
-                      ├── blume.db   (SQLite)
-                      └── uploads/   (foto hasil scan)
+Caddy (port 80/443, TLS Let's Encrypt otomatis untuk 157-20-97-13.sslip.io)
+   ▼ reverse_proxy 127.0.0.1:3000
+systemd: blume-api.service (uvicorn --workers 1 → Socket.IO ASGIApp → FastAPI)
+   ├── /home/blume/blume-api/app      kode backend
+   ├── /home/blume/blume-api/models   best_skindex_v5_320.pt (460 MB, gitignored)
+   ├── /home/blume/blume-api/blume.db database SQLite (11 tabel)
+   └── /home/blume/blume-api/uploads/ foto scan + thumbs/ (cache thumbnail 160×160)
 ```
 
-## Kenapa SQLite, bukan PostgreSQL
+## Kenapa SQLite + 1 Worker (`--workers 1`)
 
-Container serverless kehilangan disk lokalnya setiap kali tidur. Solusinya
-bukan mengganti database, melainkan memberi **disk yang menetap**:
+- SQLite pada disk lokal persisten VPS tidak memerlukan server database terpisah dan cukup untuk beban proyek mata kuliah.
+- `--workers 1` memastikan hanya ada satu penulis SQLite dan seluruh room Socket.IO tetap berada dalam satu proses memori yang sama.
+- Pemakaian memori puncak proses `uvicorn` + model PyTorch CPU (~460 MB) terukur **~1,2 GB RAM**, sehingga aman berjalan di VPS 2 GB RAM dengan pengaman 2 GB swap SSD (`/swapfile`).
 
-| Pengaturan di `modal_app.py` | Fungsi |
-|---|---|
-| `modal.Volume.from_name("blume-data")` di `/data` | `blume.db` dan foto tidak hilang saat container mati |
-| `max_containers=1` | SQLite hanya punya satu penulis, dan room Socket.io tetap dalam satu proses |
-| `commit()` tiap 10 detik | Perubahan volume benar-benar tersimpan |
-| `scaledown_window=300` | Menghindari cold start ~10 detik setiap jeda singkat |
-
-`max_containers=1` adalah syarat utama. Tanpanya tiap container punya file
-SQLite sendiri → user id berbeda → token JWT tidak dikenali container lain,
-dan pesan chat tidak sampai. Untuk beban demo/kuliah satu container cukup;
-PostgreSQL baru diperlukan bila nanti butuh banyak container.
-
-## Perintah sehari-hari
-
-Jalankan dari `services/api/`.
+## Perintah Operasional VPS
 
 ```bash
-# Deploy / apply perubahan kode
-modal deploy modal_app.py
+# Cek status service backend & Caddy
+ssh blume@157.20.97.13 "sudo systemctl status blume-api caddy --no-pager"
 
-# Sinkronkan env var (setelah mengubah .env)
-modal secret create blume-secrets --from-dotenv .env --force
+# Restart backend setelah update kode
+ssh blume@157.20.97.13 "sudo systemctl restart blume-api"
 
-# Melihat log
-modal app logs blume-backend
+# Lihat log backend terbaru
+ssh blume@157.20.97.13 "sudo journalctl -u blume-api -n 50 --no-pager"
 
-# Verifikasi menyeluruh (18 tes)
-.venv/Scripts/python.exe scripts/verify_modal.py https://morax8--blume-backend-api.modal.run
+# Verifikasi menyeluruh (21 pemeriksaan: HTTP, AI real 22 kelas, booking, Socket.IO)
+cd services/api
+.venv/Scripts/python.exe scripts/verify_modal.py https://157-20-97-13.sslip.io
 ```
 
-### Yang TIDAK boleh dilakukan
-
-```bash
-modal app stop blume-backend    # ❌ MEMATIKAN endpoint publik (jadi 404)
-```
-
-Perintah itu bukan "restart". Kalau terlanjur, pulihkan dengan `modal deploy modal_app.py`.
-
-## Mengarahkan aplikasi ke backend ini
+## Mengarahkan Aplikasi Mobile ke Backend Ini
 
 `apps/mobile/.env`:
 
-```
-API_BASE_URL=https://morax8--blume-backend-api.modal.run/api
-SOCKET_URL=https://morax8--blume-backend-api.modal.run
+```env
+API_BASE_URL=https://157-20-97-13.sslip.io/api
+SOCKET_URL=https://157-20-97-13.sslip.io
 API_TIMEOUT=60000
 ```
 
-App memakai **react-native-dotenv** (plugin Babel, lihat `babel.config.js`),
-jadi nilai `.env` di-inline ke JavaScript **saat Metro membuat bundle** —
-bukan saat Gradle mengompilasi, dan bukan lewat `BuildConfig`.
+Aplikasi menggunakan **`react-native-dotenv`** (plugin Babel, lihat `apps/mobile/babel.config.js`), sehingga nilai `.env` di-inline ke bundle JavaScript saat bundling Metro.
 
-Dua akibat penting:
-
-1. **APK debug tidak berisi bundle JS.** Dia mengambil JS dari Metro, jadi APK
-   debug tidak bisa berjalan sendiri di HP fisik tanpa Metro yang bisa dijangkau.
-2. Untuk demo di HP fisik, build **release** agar bundle JS ikut di dalam APK:
+Catatan build Android:
+1. **APK debug tidak berisi bundle JS** (membutuhkan Metro server) — jangan dipakai untuk distribusi mandiri.
+2. Untuk perangkat fisik dan rilis, build **signed release APK**:
 
 ```bash
-cd apps/mobile/android && ./gradlew assembleRelease
-# hasil: app/build/outputs/apk/release/app-release.apk
-# sudah ditandatangani debug.keystore, jadi bisa langsung di-install
-adb install -r app-release.apk
+cd apps/mobile/android
+./gradlew assembleRelease --no-daemon -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease
+# Output: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 ```
 
-Ulangi perintah itu setiap kali `.env` berubah. Kalau hanya menjalankan Metro
-untuk emulator, cukup `npm start -- --reset-cache`.
+Build rilis `v1.1.0` ditandatangani menggunakan **dedicated release keystore** (`blume-release.keystore` + `keystore.properties`, keduanya di-gitignore). Bila `.env` diubah, hapus cache `index.android.bundle` di `app/build` sebelum menjalankan `assembleRelease` ulang.
 
-## Checklist sebelum demo
+## Checklist Verifikasi Cepat
 
-1. `curl https://morax8--blume-backend-api.modal.run/health` → pastikan `modelMode: real`.
-2. **Warm-up**: lakukan satu login atau satu scan sebelum presentasi dimulai.
-   Setelah 5 menit idle, request pertama butuh cold start sekitar 10 detik.
-3. Login dengan `demo@blume.id` / `demo1234`.
-4. Kalau app gagal total, cek `modal app logs blume-backend` dan status kredit
-   di dashboard Modal.
+1. `curl https://157-20-97-13.sslip.io/health` → pastikan `status: "ok"`, `modelMode: "real"`, `modelLoaded: true`, `numClasses: 22`.
+2. Jalankan `verify_modal.py https://157-20-97-13.sslip.io` → pastikan **21 lolos, 0 gagal**.
+3. Login uji: pasien `demo@blume.id` / `demo1234`, dokter `anindya@blume.id` / `dokter1234`.

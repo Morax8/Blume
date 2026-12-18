@@ -1,8 +1,9 @@
-# Blume API (FastAPI + Socket.io)
+# Blume API (FastAPI + Socket.IO)
 
-Backend untuk aplikasi React Native **Blume** (deteksi penyakit kulit +
-konsultasi dokter). Satu proses ASGI melayani HTTP (`/api`, `/uploads`,
-`/health`) dan Socket.io (`/socket.io`) di port **3000**.
+Backend untuk aplikasi React Native **Blume** (deteksi kondisi kulit 22 kelas + konsultasi dokter + portal dokter + notifikasi + faskes terdekat). Satu proses ASGI melayani HTTP (`/api`, `/uploads`, `/health`) dan Socket.IO (`/socket.io`) di port **3000**.
+
+- **Produksi (VPS IDCloudHost HTTPS)**: <https://157-20-97-13.sslip.io/health>
+- **Panduan deploy**: [`docs/DEPLOY.md`](../../docs/DEPLOY.md)
 
 ## Install
 
@@ -10,16 +11,13 @@ Butuh Python 3.11+. Dari folder `services/api`:
 
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate     # Windows git-bash
-# source .venv/bin/activate       # Linux/macOS
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env              # lalu sesuaikan (JWT_SECRET wajib diganti di produksi)
+cp .env.example .env              # JWT_SECRET wajib diganti di produksi
 ```
 
-Alternatif dari root repo: `bash scripts/run-api.sh` (venv + install +
-uvicorn otomatis).
-
-## Menjalankan
+## Menjalankan Secara Lokal
 
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 3000 --reload
@@ -27,148 +25,77 @@ uvicorn app.main:app --host 0.0.0.0 --port 3000 --reload
 
 ### Mode demo (default)
 
-Tanpa torch/torchvision, prediksi memakai generator dummy deterministik
-(gambar sama → hasil sama). Semua endpoint tetap bisa dites end-to-end.
-`GET /health` menunjukkan `"modelMode": "demo"`.
+Tanpa `torch`/`torchvision` atau file `.pt`, prediksi memakai generator dummy deterministik. Semua endpoint tetap dapat diuji end-to-end (`"modelMode": "demo"` pada `GET /health`).
 
-### Mode real (model PyTorch)
+### Mode real (model PyTorch 22 kelas)
 
-1. Install dependency ML (CPU-only disarankan):
-
+1. Install dependency ML CPU-only:
    ```bash
    pip install -r requirements-ml.txt --index-url https://download.pytorch.org/whl/cpu
    ```
+2. Letakkan checkpoint `best_skindex_v5_320.pt` (±460 MB, gitignored) sesuai `MODEL_PATH` pada `.env`.
+3. Set `WARM_MODEL=1` lalu jalankan ulang uvicorn (`"modelMode": "real"` pada `GET /health`).
 
-2. Letakkan checkpoint di path `MODEL_PATH` pada `.env`
-   (default `../../ml/models/best_skindex_v5_320.pt`, relatif dari
-   `services/api`).
-3. Set `WARM_MODEL=1` supaya model dimuat saat startup, lalu jalankan
-   ulang uvicorn. `GET /health` menunjukkan `"modelMode": "real"`.
+## Ringkasan Endpoint
 
-> **Catatan:** file model `best_skindex_v5_320.pt` berukuran ±460 MB dan
-> **TIDAK di-commit** ke git (lihat `.gitignore`). Dapatkan file-nya
-> terpisah (mis. dari rilis dataset/training notebook di `ml/notebooks`).
-> Kalau file tidak ada, backend otomatis fallback ke mode demo.
+Semua endpoint HTTP berada di prefix `/api` kecuali `/health` dan `/uploads`. Response menggunakan **camelCase**, error menggunakan `{"detail": "..."}`. Endpoint terproteksi memerlukan header `Authorization: Bearer <token>`.
 
-## Endpoint (13)
+| Grup | Endpoint |
+|---|---|
+| Health | `GET /health` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET/PATCH /api/auth/profile`, `POST /api/auth/change-password`, `POST /api/auth/avatar`, `DELETE /api/auth/account` |
+| Deteksi AI | `POST /api/detection`, `GET /api/detection/history`, `GET /api/detection/thumb/{filename}` (cache JPEG 160×160), `GET/DELETE /api/detection/{id}`, `DELETE /api/detection` |
+| Dokter | `GET /api/doctors`, `GET /api/doctors/{id}`, `GET /api/doctors/{id}/slots?date=YYYY-MM-DD` |
+| Appointments | `POST /api/appointments`, `GET /api/appointments`, `GET /api/appointments/{id}`, `DELETE /api/appointments/{id}` |
+| Chat | `POST /api/chat/rooms`, `GET /api/chat/{roomId}/messages` |
+| Portal Dokter | `GET/PUT /api/doctor/schedule`, `POST/DELETE /api/doctor/closures`, `GET /api/doctor/appointments`, `GET /api/doctor/appointments/{id}`, `PUT/POST /api/doctor/appointments/{id}/note`, `GET /api/doctor/chat/rooms` |
+| Notifikasi | `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`, `POST /api/notifications/read-all` |
+| Faskes Terdekat | `GET /api/facilities/nearby?lat=...&lng=...&radius_km=...` |
 
-Semua endpoint HTTP berada di prefix `/api` kecuali `/health`.
-Field response **camelCase**. Error memakai `{"detail": "..."}`.
-Endpoint bertanda 🔒 butuh header `Authorization: Bearer <token>`.
+Dokumentasi interaktif Swagger: `http://localhost:3000/docs`.
 
-| #  | Method | Path                        | Ket                                              |
-| -- | ------ | --------------------------- | ------------------------------------------------ |
-| 1  | POST   | `/api/auth/register`        | Daftar → `{token, user}` (201)                    |
-| 2  | POST   | `/api/auth/login`           | Login → `{token, user}`                           |
-| 3  | GET    | `/api/auth/profile` 🔒      | Profil user login                                 |
-| 4  | PATCH  | `/api/auth/profile` 🔒      | Update name/phone/avatarUrl                       |
-| 5  | GET    | `/api/doctors` 🔒           | Daftar dokter (online dulu, lalu rating)          |
-| 6  | GET    | `/api/doctors/{id}` 🔒      | Detail dokter                                     |
-| 7  | POST   | `/api/detection` 🔒         | Upload gambar (multipart `image`) → hasil deteksi |
-| 8  | GET    | `/api/detection/history` 🔒 | Riwayat deteksi user (terbaru dulu)               |
-| 9  | GET    | `/api/detection/{id}` 🔒    | Detail satu hasil deteksi                         |
-| 10 | DELETE | `/api/detection/{id}` 🔒    | Hapus deteksi + file gambar → `{success: true}`   |
-| 11 | POST   | `/api/chat/rooms` 🔒        | Buat/ambil room `{doctorId}` → `ChatRoomOut` (403 bila belum booking) |
-| 12 | GET    | `/api/chat/{roomId}/messages` 🔒 | Riwayat pesan (urut naik, `isMine`)         |
-| 13 | GET    | `/health`                   | Status server, model, database                    |
-| 14 | POST   | `/api/auth/change-password` 🔒 | `{currentPassword, newPassword}` → `{success: true}` |
-| 15 | POST   | `/api/auth/avatar` 🔒       | Upload foto profil (multipart `image`) → `UserOut` |
-| 16 | DELETE | `/api/auth/account` 🔒      | Body `{password}` → hapus akun + scan + avatar + chat |
-| 17 | DELETE | `/api/detection` 🔒         | Hapus semua riwayat scan user + file gambar       |
-| 18 | GET    | `/api/doctors/{id}/slots?date=YYYY-MM-DD` 🔒 | Slot 30 menit (09:00–16:30 WIB), hari ini..+6 → `[{startsAt, available}]` |
-| 19 | POST   | `/api/appointments` 🔒      | Booking `{doctorId, startsAt, note?}` → `AppointmentOut` (409 slot terisi) |
-| 20 | GET    | `/api/appointments` 🔒      | Booking milik user (urut waktu), tiap item membawa `phase` |
-| 21 | GET    | `/api/appointments/{id}` 🔒 | Satu booking milik user                           |
-| 22 | DELETE | `/api/appointments/{id}` 🔒 | Batalkan booking yang belum mulai                 |
+## Socket.IO (Chat Real-Time)
 
-`phase` (dihitung server): `upcoming` | `active` | `finished` | `cancelled`.
-Chat hanya bisa dikirim saat fase `active` (sesi 30 menit sejak jam booking).
+Path: **`/socket.io`** (bukan di bawah `/api`). Autentikasi memakai JWT pada `auth: { token }`.
 
-Dokumen interaktif: <http://localhost:3000/docs> (hanya FastAPI; Socket.io
-tidak muncul di Swagger).
+| Event | Arah | Data |
+|---|---|---|
+| `joinRoom` | client → server | `{roomId}` (hanya pemilik room) |
+| `leaveRoom` | client → server | `{roomId}` |
+| `sendMessage` | client → server | `{roomId, content}` (hanya saat fase booking `active`, maks 2000 karakter) |
+| `receiveMessage` | server → client | `{id, roomId, senderId, content, createdAt, status}` |
 
-## Socket.io (chat realtime)
-
-Server Socket.io ada di path **`/socket.io`** (BUKAN di bawah `/api`).
-Autentikasi memakai JWT yang sama: kirim `{"token": "..."}` di `auth`
-saat handshake (atau fallback `?token=...`).
-
-Event:
-
-| Event           | Arah          | Data                                          |
-| --------------- | ------------- | --------------------------------------------- |
-| `joinRoom`      | client→server | `{roomId}` (hanya pemilik room)               |
-| `leaveRoom`     | client→server | `{roomId}`                                    |
-| `sendMessage`   | client→server | `{roomId, content}` (hanya saat sesi `active`, ≤ 2000 karakter) |
-| `receiveMessage`| server→client | `{id, roomId, senderId, content, createdAt, status}` |
-
-### Cara test socket
-
-Client Socket.io butuh dependency tambahan (tidak termasuk
-`requirements.txt`):
+## Verifikasi
 
 ```bash
-pip install "python-socketio[client]"
+# Verifikasi end-to-end ke server aktif (21 pemeriksaan)
+.venv/Scripts/python.exe scripts/verify_modal.py https://157-20-97-13.sslip.io
+
+# Verifikasi model PyTorch mode real di lokal
+.venv/Scripts/python.exe scripts/verify_real_mode.py
 ```
 
-Contoh client (simpan sebagai `test_socket.py`, jalankan setelah server
-nyala dan punya token dari `/api/auth/login`):
+## Struktur Direktori
 
-```python
-import socketio
-
-TOKEN = "<token dari login>"
-sio = socketio.Client()
-
-@sio.on("receiveMessage")
-def on_receive(data):
-    print("receiveMessage:", data)
-
-sio.connect("http://localhost:3000", auth={"token": TOKEN})
-room_id = "<roomId dari POST /api/chat/rooms>"
-print(sio.call("joinRoom", {"roomId": room_id}))
-print(sio.call("sendMessage", {"roomId": room_id, "content": "Halo dokter!"}))
-sio.sleep(2)
-sio.disconnect()
-```
-
-Ketiga event client→server membalas **ack** `{ok: true}` atau
-`{ok: false, error}` dengan `error` ∈ `room_tidak_valid`,
-`sesi_belum_dibuka_atau_selesai`, `pesan_terlalu_panjang`, `pesan_kosong`
-(pesan yang ditolak tidak disimpan; pakai `sio.call(...)` untuk membacanya).
-
-Pesan yang dikirim akan dibroadcast balik sebagai `receiveMessage` ke
-semua anggota room (termasuk pengirim), dan tersimpan di database
-(terlihat lewat `GET /api/chat/{roomId}/messages`).
-
-## Struktur
-
-```
+```text
 services/api/
 ├─ app/
-│  ├─ config.py         # settings (baca .env)
-│  ├─ database.py       # engine, SessionLocal, Base, get_db
-│  ├─ models.py         # ORM: User, Doctor, Detection, ChatRoom, Message
-│  ├─ schemas.py        # Pydantic camelCase (match src/types/*.ts)
-│  ├─ security.py       # PBKDF2 password hash + JWT
-│  ├─ deps.py           # get_current_user
-│  ├─ seed.py           # seed user demo + 5 dokter (idempotent)
-│  ├─ sockets.py        # Socket.io AsyncServer + event handlers
-│  ├─ main.py           # entry point ASGI (FastAPI + Socket.io)
+│  ├─ config.py         # settings (.env)
+│  ├─ database.py       # SQLAlchemy engine, SessionLocal, get_db
+│  ├─ models.py         # 11 tabel ORM (users..notifications + facilities)
+│  ├─ schemas.py        # Pydantic camelCase
+│  ├─ security.py       # PBKDF2-HMAC-SHA256 + JWT HS256
+│  ├─ deps.py           # get_current_user, role guards, public_base_url
+│  ├─ booking.py        # logika slot 30 menit & fase sesi
+│  ├─ notify.py         # helper notifikasi in-app
+│  ├─ migrations.py     # migrasi kolom ringan
+│  ├─ seed.py           # seed user demo, 5 dokter, 24 faskes (idempotent)
+│  ├─ sockets.py        # Socket.IO AsyncServer + event handlers
+│  ├─ main.py           # entry point ASGI (FastAPI + Socket.IO)
 │  ├─ ml/               # architecture.py, inference.py, artifacts/
-│  └─ routers/          # auth.py, doctors.py, detection.py, chat.py
-├─ uploads/             # gambar hasil upload (dibuat otomatis)
+│  └─ routers/          # auth, detection, doctors, appointments, chat, doctor_portal, notifications, facilities
+├─ scripts/             # verify_modal.py, verify_real_mode.py, smoke_test.py
 ├─ requirements.txt
 ├─ requirements-ml.txt
 └─ .env.example
-```
-
-## Deploy (VM Linux, port 3000)
-
-Jalankan dengan uvicorn/gunicorn di port 3000, atau di balik reverse
-proxy (nginx/caddy). Set `PUBLIC_BASE_URL` ke URL publik agar `imageUrl`
-hasil deteksi absolut, dan ganti `JWT_SECRET` dengan string acak panjang:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
